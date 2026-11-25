@@ -170,9 +170,10 @@
 
         <div class="note flex-1 mt-5 p-2">
             <p class="font-bold">Note</p>
-            <p>Garansi Part Genuine 6 Bulan</p>
-            <p>Garansi Part OEM 3 Bulan</p>
-            <p>Rekening Pembayaran : BCA 8692734903 (A/N Imam Bayhaqi)</p>
+            <p>Garansi service : 300km/3 hari</p>
+            <p>Garansi overhoul : 1000 km/ 1 bulan</p>
+            <p>Mana yang tercapai lebih dulu</p>
+            <p>Rekening Pembayaran : BCA 0472578047 (A/N Ibnu suroto/nazar)</p>
 
         </div>
 
@@ -186,13 +187,13 @@
         <div class="flex justify-between items-start mb-8">
             <div>
 
-                <p class="text-gray-600">Bengkel 88AutoCare</p>
-                <p class="text-gray-600">Jl. Raya No. 123, Jakarta</p>
+                <p class="text-gray-600">Bengkel sanauto99</p>
+                <p class="text-gray-600">Jalan Siklepuh Raya, Sulang, Mejasem Tim., Kec. Kramat, Kabupaten Tegal, Jawa Tengah 52181</p>
                 <p class="text-gray-600">Telp: 021-12345678</p>
             </div>
             <div class="text-right">
 
-                <img src="{{ asset('assets/app/img/logo-bengkel-1.png') }}" alt="logo" width="200px">
+                <img src="{{ asset('assets/app/img/sanautocare.png') }}" alt="logo" width="200px">
             </div>
         </div>
 

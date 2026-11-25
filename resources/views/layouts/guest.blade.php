@@ -8,7 +8,7 @@
 
     <title>{{ config('app.name', 'Laravel') }}</title>
 
-    <link rel="icon" href="{{ asset('assets/app/img/sanauto-logo-main.jpeg') }}" type="image/jpeg">
+    <link rel="icon" href="{{ asset('assets/app/img/sanautocare.png') }}" type="image/png">
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.bunny.net">

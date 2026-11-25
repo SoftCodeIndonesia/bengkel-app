@@ -8,7 +8,7 @@
 
     <title>{{ config('app.name', 'Laravel') }}</title>
 
-    <link rel="icon" href="{{ asset('assets/app/img/logo-bengkel.jpg') }}" type="image/jpg">
+    <link rel="icon" href="{{ asset('assets/app/img/sanautocare.png') }}" type="image/png">
 
     <!-- Fonts -->
     {{-- <link rel="preconnect" href="https://fonts.bunny.net">
@@ -72,28 +72,25 @@
                     <div class="">
                         <div style="font-size: 20px" class="mt-2 font-bold">
                             {{ $data['type'] ?? 'INVOICE' }}</div>
-                        <div style="font-size: 10px" class="font-bold">SANAUTO99 - Nissan, Datsun & Umum Specialist
+                        <div style="font-size: 10px" class="font-bold">SANAUTO99 - Bengkel Mobil & Truck
                         </div>
-                        <div style="font-size: 10px">Jl. K.H.M. Usman RT. 01 RW. 04, Kukusan, Kecamatan Beji, Kota
-                            Depok,
-                            Jawa Barat 16425
+                        <div style="font-size: 10px">Jalan Siklepuh Raya, Sulang, Mejasem Tim., Kec. Kramat, Kabupaten Tegal, Jawa Tengah 52181
                         </div>
                         <table class="mt-2" style="width: auto; table-layout: fixed; border: none;">
 
                             <tbody>
                                 <tr>
                                     <th class="p-0 border-none text-left" width="100px">Phone</th>
-                                    <td class="p-0 border-none text-left">: 087821878358/089661739000</td>
+                                    <td class="p-0 border-none text-left">: +62 896-6243-5892</td>
                                 </tr>
                                 <tr>
-                                    <th class="p-0 border-none text-left">Email</th>
-                                    <td class="p-0 border-none text-left">: autocare88.workshop@gmail.com</td>
-                                </tr>
+                                <th class="p-0 border-none text-left">Email</th>
+                            </tr>
                             </tbody>
                         </table>
                     </div>
                     <div class="">
-                        <img src="{{ asset('assets/app/img/sanauto99-logo.png') }}" width="300" alt="Logo">
+                        <img src="{{ asset('assets/app/img/sanautocare.png') }}" width="300" alt="Logo">
                     </div>
 
                 </div>
@@ -127,7 +124,7 @@
                     </p>
                     <div class="mt-12">
                         <p class="text-black">
-                            {{ $data['type'] == 'WORK ORDER' || $data['type'] == 'ESTIMASI' ? $data['customer_name'] : '88AutoCare' }}
+                            {{ $data['type'] == 'WORK ORDER' || $data['type'] == 'ESTIMASI' ? $data['customer_name'] : 'sanauto99' }}
                         </p>
                     </div>
                 </div>
