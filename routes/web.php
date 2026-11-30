@@ -160,6 +160,8 @@ Route::middleware('auth')->group(function () {
     ]);
 
     Route::get('invoices/data', [InvoiceController::class, 'data'])->name('invoices.data');
+    Route::get('invoices/{invoice}/duplicate', [InvoiceController::class, 'duplicate'])->name('invoices.duplicate');
+    Route::delete('invoices/{invoice}', [InvoiceController::class, 'destroy'])->name('invoices.destroy');
 
     Route::prefix('invoices')->group(function () {
         Route::get('/create-from-sale/{sale}', [InvoiceController::class, 'createFromSale'])

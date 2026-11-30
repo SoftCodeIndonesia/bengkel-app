@@ -1,6 +1,6 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Buat Invoice Baru')
+@section('title', isset($source) ? 'Duplikat Invoice' : 'Buat Invoice Baru')
 @push('styles')
     <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.css" rel="stylesheet">
     <style>
@@ -79,7 +79,7 @@
 @section('content')
     <div class="bg-gray-800 shadow overflow-hidden">
         <div class="p-4 border-b border-gray-600">
-            <h2 class="text-xl font-semibold text-white">Buat Invoice Baru</h2>
+            <h2 class="text-xl font-semibold text-white">{{ isset($source) ? 'Duplikat Invoice' : 'Buat Invoice Baru' }}</h2>
         </div>
 
         <div class="p-4">
@@ -95,17 +95,18 @@
                 @csrf
 
                 <div class="space-y-4 mb-6">
-                    <input type="hidden" name="tipe">
+                    <input type="hidden" name="tipe" value="{{ $source->tipe ?? '' }}">
+                    <input type="hidden" name="duplicate_from" value="{{ $source->id ?? '' }}">
 
                     <div class="flex gap-3">
                         <div class="flex-1">
-                            <input type="hidden" name="reference_id">
+                            <input type="hidden" name="reference_id" value="{{ $source->reference_id ?? '' }}">
                             <label for="referensi" class="block text-gray-300 mb-2">Cari Referensi</label>
-                            <input type="hidden" name="customer_id" value="{{ $customer->id ?? '' }}">
+                            <input type="hidden" name="customer_id" value="{{ $source->customer_id ?? ($customer->id ?? '') }}">
                             <div class="relative w-full">
                                 <input type="text" name="referensi" id="search-dropdown"
                                     class="block p-2.5 w-full z-20 text-sm  rounded-lg rounded-s-gray-100 rounded-s-2 border  focus:ring-blue-500  bg-gray-700 border-gray-600 placeholder-gray-400 text-white focus:border-blue-500"
-                                    placeholder="Pilih WO/SO" readonly />
+                                    placeholder="Pilih WO/SO" readonly value="{{ $reference->unique_id ?? '' }}" />
                                 <button type="button" id="button-select-reference" data-modal-target="modal-reference"
                                     data-modal-toggle="modal-reference"
                                     class="absolute top-0 end-0 p-2.5 h-full text-sm font-medium text-white bg-blue-700 rounded-e-lg border border-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800"><svg
@@ -122,14 +123,14 @@
                             <label class="block text-gray-300 mb-2">Status Invoice</label>
                             <select name="status"
                                 class="w-full bg-gray-700 border border-gray-600 rounded-md text-white px-3 py-2 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
-                                <option value="paid">Paid</option>
-                                <option value="unpaid">Unpaid
+                                <option value="paid" {{ ($source->status ?? '') === 'paid' ? 'selected' : '' }}>Paid</option>
+                                <option value="unpaid" {{ ($source->status ?? '') === 'unpaid' ? 'selected' : '' }}>Unpaid
                                 </option>
                             </select>
                         </div>
                         <div class="flex-1">
                             <label class="block text-gray-300 mb-2">Tanggal Invoice</label>
-                            <input type="date" value="date('Y-d-')" name="date"
+                            <input type="date" value="{{ isset($source) ? $source->date->format('Y-m-d') : date('Y-m-d') }}" name="date"
                                 class="w-full bg-gray-700 border border-gray-600 rounded-md text-white px-3 py-2 focus:outline-none focus:ring-blue-500 focus:border-blue-500" />
                         </div>
                     </div>
@@ -149,7 +150,7 @@
                     <div class="bg-gray-700 p-4 rounded-md">
                         <label class="block text-gray-300 mb-2">Subtotal</label>
                         <input type="text" name="subtotal" id="subtotal"
-                            value="{{ $reference ? $reference->total : 0 }}"
+                            value="{{ $source->subtotal ?? ($reference ? $reference->total : 0) }}"
                             class="numeric-input w-full bg-gray-800 border border-gray-600 rounded-md text-white px-3 py-2 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                             readonly>
                     </div>
@@ -157,10 +158,10 @@
                     <div class="bg-gray-700 p-4 rounded-md">
                         <label class="block text-gray-300 mb-2">Diskon (Rp)</label>
                         <div class="flex space-x-2 mb-2">
-                            <input type="text" name="diskon_value" id="diskon_value" value="0" min="0"
+                            <input type="text" name="diskon_value" id="diskon_value" value="{{ $source->diskon_value ?? 0 }}" min="0"
                                 readonly
                                 class="numeric-input w-full bg-gray-800 border border-gray-600 rounded-md text-white px-3 py-2 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
-                            <input type="hidden" name="diskon_unit" id="diskon_unit" value="nominal"
+                            <input type="hidden" name="diskon_unit" id="diskon_unit" value="{{ $source->diskon_unit ?? 'nominal' }}"
                                 class="w-full bg-gray-800 border border-gray-600 rounded-md text-white px-3 py-2 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
                         </div>
 
@@ -168,7 +169,7 @@
 
                     <div class="bg-gray-700 p-4 rounded-md">
                         <label class="block text-gray-300 mb-2">Total</label>
-                        <input type="text" name="total" id="total" value="{{ $reference ? $reference->total : 0 }}"
+                        <input type="text" name="total" id="total" value="{{ $source->total ?? ($reference ? $reference->total : 0) }}"
                             class="numeric-input w-full bg-gray-800 border border-gray-600 rounded-md text-white px-3 py-2 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                             readonly>
                     </div>
@@ -350,6 +351,24 @@
             const diskonValue = document.getElementById('diskon_value');
             const subtotal = document.getElementById('subtotal');
             const total = document.getElementById('total');
+
+            const initialTipe = invoiceTipeField.value;
+            const initialReferenceId = referenceIdInput.value;
+
+            if (initialTipe && initialReferenceId) {
+                fetch(`/api/invoice-references/${initialTipe}/${initialReferenceId}`)
+                    .then(response => response.json())
+                    .then(reference => {
+                        referenceInput.value = reference.unique_id;
+                        $('.reference-detail').html('');
+                        $('.reference-detail').append(
+                            initialTipe === 'sales' ? layoutSales(reference) : layoutJO(reference)
+                        );
+                    })
+                    .catch(err => {
+                        console.error(err);
+                    });
+            }
 
 
             confirmReference.addEventListener('click', function() {

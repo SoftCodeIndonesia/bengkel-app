@@ -77,12 +77,22 @@ class InvoiceController extends Controller
                             </svg>
                         </a>';
                     }
+                    $action .= '<a href="' . route('invoices.duplicate', $invoice->id) . '" class="text-green-500 hover:text-green-600" title="Duplikat Invoice">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                            </svg>
+                        </a>';
                     $action .=  '<a href="' . route('invoices.print', $invoice->id) . '" target="_blank" class="text-red-500 hover:text-red-600">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
                             </svg>
                         </a>';
-                    '</div>';
+                    $action .= '<button type="button" class="delete-invoice text-red-600 hover:text-red-700" data-id="' . $invoice->id . '" data-unique="' . e($invoice->unique_id) . '" title="Hapus Invoice">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                            </svg>
+                        </button>';
+                    $action .= '</div>';
                     return $action;
                 })
                 ->rawColumns(['action'])
@@ -188,14 +198,16 @@ class InvoiceController extends Controller
             $query->select(DB::raw(1))
                 ->from('invoices')
                 ->whereColumn('invoices.reference_id', 'sales.id')
-                ->where('invoices.tipe', 'sales');
+                ->where('invoices.tipe', 'sales')
+                ->whereNull('invoices.deleted_at');
         })->get();
 
         $workOrders = JobOrder::whereNotExists(function ($query) {
             $query->select(DB::raw(1))
                 ->from('invoices')
                 ->whereColumn('invoices.reference_id', 'job_orders.id')
-                ->where('invoices.tipe', 'services');
+                ->where('invoices.tipe', 'services')
+                ->whereNull('invoices.deleted_at');
         })->where('status', 'completed')->get();
 
 
@@ -215,14 +227,16 @@ class InvoiceController extends Controller
             $query->select(DB::raw(1))
                 ->from('invoices')
                 ->whereColumn('invoices.reference_id', 'sales.id')
-                ->where('invoices.tipe', 'sales');
+                ->where('invoices.tipe', 'sales')
+                ->whereNull('invoices.deleted_at');
         })->get();
 
         $workOrders = JobOrder::whereNotExists(function ($query) {
             $query->select(DB::raw(1))
                 ->from('invoices')
                 ->whereColumn('invoices.reference_id', 'job_orders.id')
-                ->where('invoices.tipe', 'services');
+                ->where('invoices.tipe', 'services')
+                ->whereNull('invoices.deleted_at');
         })->where('status', 'completed')->get();
         return view('invoices.createFrom', [
             'type' => 'sales',
@@ -239,14 +253,16 @@ class InvoiceController extends Controller
             $query->select(DB::raw(1))
                 ->from('invoices')
                 ->whereColumn('invoices.reference_id', 'sales.id')
-                ->where('invoices.tipe', 'sales');
+                ->where('invoices.tipe', 'sales')
+                ->whereNull('invoices.deleted_at');
         })->get();
 
         $workOrders = JobOrder::whereNotExists(function ($query) {
             $query->select(DB::raw(1))
                 ->from('invoices')
                 ->whereColumn('invoices.reference_id', 'job_orders.id')
-                ->where('invoices.tipe', 'services');
+                ->where('invoices.tipe', 'services')
+                ->whereNull('invoices.deleted_at');
         })->where('status', 'completed')->get();
         return view('invoices.createFrom', [
             'type' => 'services',
@@ -255,6 +271,45 @@ class InvoiceController extends Controller
             'sales' => $sales,
             'jobOrders' => $workOrders,
         ]);
+    }
+
+    public function duplicate(Invoice $invoice)
+    {
+        $reference = $invoice->reference;
+        $customer = $invoice->customer;
+
+        $sales = Sales::whereNotExists(function ($query) {
+            $query->select(DB::raw(1))
+                ->from('invoices')
+                ->whereColumn('invoices.reference_id', 'sales.id')
+                ->where('invoices.tipe', 'sales')
+                ->whereNull('invoices.deleted_at');
+        })->get();
+
+        $workOrders = JobOrder::whereNotExists(function ($query) {
+            $query->select(DB::raw(1))
+                ->from('invoices')
+                ->whereColumn('invoices.reference_id', 'job_orders.id')
+                ->where('invoices.tipe', 'services')
+                ->whereNull('invoices.deleted_at');
+        })->where('status', 'completed')->get();
+
+        return view('invoices.create', [
+            'type' => $invoice->tipe,
+            'reference' => $reference,
+            'customer' => $customer,
+            'sales' => $sales,
+            'jobOrders' => $workOrders,
+            'source' => $invoice,
+        ]);
+    }
+
+    public function destroy(Invoice $invoice)
+    {
+        $invoice->delete();
+
+        return redirect()->route('invoices.index')
+            ->with('success', 'Invoice berhasil dihapus');
     }
 
     public function store(Request $request)
@@ -267,10 +322,19 @@ class InvoiceController extends Controller
             'diskon_value' => 'nullable|numeric|min:0',
             'status' => 'required',
             'date' => 'required',
+            'duplicate_from' => 'nullable|exists:invoices,id',
         ]);
 
+        $source = $request->filled('duplicate_from')
+            ? Invoice::find($request->input('duplicate_from'))
+            : null;
 
-        if ($validated['tipe'] === 'sales') {
+        if ($source) {
+            $validated['subtotal'] = $source->subtotal;
+            $validated['diskon_unit'] = $source->diskon_unit ?? 'nominal';
+            $validated['diskon_value'] = $source->diskon_value ?? 0;
+            $validated['total'] = $source->total;
+        } elseif ($validated['tipe'] === 'sales') {
             $sale = Sales::findOrFail($validated['reference_id']);
             $validated['subtotal'] = $sale->subtotal;
             $validated['total'] = $sale->total;
@@ -290,7 +354,7 @@ class InvoiceController extends Controller
             'customer_name' => $customer->name,
             'customer_address' => $customer->address ?? '',
             'subtotal' => $validated['subtotal'],
-            'diskon_unit' => 'nominal',
+            'diskon_unit' => $validated['diskon_unit'] ?? 'nominal',
             'diskon_value' => $validated['diskon_value'] ?? 0,
             'total' => $validated['total'],
             'date' => $validated['date'],
@@ -315,14 +379,16 @@ class InvoiceController extends Controller
             $query->select(DB::raw(1))
                 ->from('invoices')
                 ->whereColumn('invoices.reference_id', 'sales.id')
-                ->where('invoices.tipe', 'sales');
+                ->where('invoices.tipe', 'sales')
+                ->whereNull('invoices.deleted_at');
         })->get();
 
         $workOrders = JobOrder::whereNotExists(function ($query) {
             $query->select(DB::raw(1))
                 ->from('invoices')
                 ->whereColumn('invoices.reference_id', 'job_orders.id')
-                ->where('invoices.tipe', 'services');
+                ->where('invoices.tipe', 'services')
+                ->whereNull('invoices.deleted_at');
         })->where('status', 'completed')->get();
 
 

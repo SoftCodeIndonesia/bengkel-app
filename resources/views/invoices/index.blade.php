@@ -284,6 +284,45 @@
                     $('#status').val('');
                     table.draw();
                 });
+
+                // Konfirmasi hapus invoice
+                $(document).on('click', '.delete-invoice', function() {
+                    const invoiceId = $(this).data('id');
+                    const invoiceUnique = $(this).data('unique');
+
+                    Swal.fire({
+                        title: 'Hapus Invoice?',
+                        html: `Apakah Anda yakin ingin menghapus invoice <strong>${invoiceUnique}</strong>?<br><small>Invoice akan hilang dari daftar, laporan pendapatan, dan dashboard. Referensi WO/SO terkait bisa dipilih ulang di form buat invoice.</small>`,
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#d33',
+                        cancelButtonColor: '#3085d6',
+                        confirmButtonText: 'Ya, Hapus!',
+                        cancelButtonText: 'Batal',
+                        reverseButtons: true
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            const form = document.createElement('form');
+                            form.method = 'POST';
+                            form.action = `/invoices/${invoiceId}`;
+
+                            const csrfToken = document.createElement('input');
+                            csrfToken.type = 'hidden';
+                            csrfToken.name = '_token';
+                            csrfToken.value = $('meta[name="csrf-token"]').attr('content');
+                            form.appendChild(csrfToken);
+
+                            const methodInput = document.createElement('input');
+                            methodInput.type = 'hidden';
+                            methodInput.name = '_method';
+                            methodInput.value = 'DELETE';
+                            form.appendChild(methodInput);
+
+                            document.body.appendChild(form);
+                            form.submit();
+                        }
+                    });
+                });
             });
         </script>
     @endpush

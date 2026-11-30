@@ -170,10 +170,10 @@
 
         <div class="note flex-1 mt-5 p-2">
             <p class="font-bold">Note</p>
-            <p>Garansi service : 300km/3 hari</p>
-            <p>Garansi overhoul : 1000 km/ 1 bulan</p>
+            <p>Garansi Service : 300km/3 hari</p>
+            <p>Garansi Overhoul : 1000 km/ 1 bulan</p>
             <p>Mana yang tercapai lebih dulu</p>
-            <p>Rekening Pembayaran : BCA 0472578047 (A/N Ibnu suroto/nazar)</p>
+            <p>Rekening Pembayaran : BCA 0472578047 (A/N Ibnu Suroto/Nazar)</p>
 
         </div>
 
@@ -187,7 +187,7 @@
         <div class="flex justify-between items-start mb-8">
             <div>
 
-                <p class="text-gray-600">Bengkel sanauto99</p>
+                <p class="text-gray-600">Bengkel SAN AUTOCARE99</p>
                 <p class="text-gray-600">Jalan Siklepuh Raya, Sulang, Mejasem Tim., Kec. Kramat, Kabupaten Tegal, Jawa Tengah 52181</p>
                 <p class="text-gray-600">Telp: 021-12345678</p>
             </div>

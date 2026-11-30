@@ -72,7 +72,7 @@
                     <div class="">
                         <div style="font-size: 20px" class="mt-2 font-bold">
                             {{ $data['type'] ?? 'INVOICE' }}</div>
-                        <div style="font-size: 10px" class="font-bold">SANAUTO99 - Bengkel Mobil & Truck
+                        <div style="font-size: 10px" class="font-bold">SAN AUTOCARE99 - Bengkel Mobil & Truck
                         </div>
                         <div style="font-size: 10px">Jalan Siklepuh Raya, Sulang, Mejasem Tim., Kec. Kramat, Kabupaten Tegal, Jawa Tengah 52181
                         </div>
@@ -124,7 +124,7 @@
                     </p>
                     <div class="mt-12">
                         <p class="text-black">
-                            {{ $data['type'] == 'WORK ORDER' || $data['type'] == 'ESTIMASI' ? $data['customer_name'] : 'sanauto99' }}
+                            {{ $data['type'] == 'WORK ORDER' || $data['type'] == 'ESTIMASI' ? $data['customer_name'] : 'SAN AUTOCARE99' }}
                         </p>
                     </div>
                 </div>
