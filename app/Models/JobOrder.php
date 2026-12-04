@@ -199,26 +199,14 @@ class JobOrder extends Model
 
     public function recalculateTotals()
     {
-        // Calculate subtotal (sum of all item prices before discount)
-        $subtotal = $this->orderItems()->sum('price_after_diskon');
+        $subtotal = $this->orderItems()->sum('total_price');
+        $total = $this->orderItems()->sum('price_after_diskon');
+        $totalDiscount = $subtotal - $total;
 
-        // Calculate total discount from all items
-        $totalDiscount = 0;
-
-        $this->orderItems->each(function ($item) use (&$totalDiscount) {
-            // Calculate discount for each item (percentage of item's total price)
-            $itemDiscount = $item->total_price * ($item->diskon_value / 100);
-            $totalDiscount += $itemDiscount;
-        });
-
-        // Calculate final total
-        $total = $subtotal - $totalDiscount;
-
-        // Update job order with new totals
         $this->update([
             'subtotal' => $subtotal,
-            'diskon_value' => $totalDiscount, // Store as nominal value
-            'diskon_unit' => 'nominal', // Always store as nominal in job order
+            'diskon_value' => $totalDiscount,
+            'diskon_unit' => 'nominal',
             'total' => $total
         ]);
     }

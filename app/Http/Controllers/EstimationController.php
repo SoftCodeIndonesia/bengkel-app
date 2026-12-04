@@ -156,10 +156,10 @@ class EstimationController extends Controller
 
 
                 $subtotal = $product->unit_price * $item['quantity'];
-                $potongan = ($item['diskon_value'] / 100) * $subtotal;
 
                 if ($product->tipe == 'jasa') {
                     $subtotaljasa = 100000 * $item['quantity'];
+                    $potongan = ($item['diskon_value'] / 100) * $subtotaljasa;
                     $data_input = [
                         'product_id' => $product->id,
                         'quantity' => $item['quantity'],
@@ -169,6 +169,7 @@ class EstimationController extends Controller
                         'price_after_diskon' => $subtotaljasa - $potongan,
                     ];
                 } else {
+                    $potongan = ($item['diskon_value'] / 100) * $subtotal;
                     $data_input = [
                         'product_id' => $product->id,
                         'quantity' => $item['quantity'],
@@ -328,11 +329,11 @@ class EstimationController extends Controller
                     }
 
                     $subtotal = $product->unit_price * $item['quantity'];
-                    $potongan = ($item['diskon_value'] / 100) * $subtotal;
 
 
                     if ($product->tipe == 'jasa') {
                         $subtotaljasa = 100000 * $item['quantity'];
+                        $potongan = ($item['diskon_value'] / 100) * $subtotaljasa;
                         $data_input = [
                             'product_id' => $product->id,
                             'quantity' => $item['quantity'],
@@ -342,6 +343,7 @@ class EstimationController extends Controller
                             'price_after_diskon' => $subtotaljasa - $potongan,
                         ];
                     } else {
+                        $potongan = ($item['diskon_value'] / 100) * $subtotal;
                         $data_input = [
                             'product_id' => $product->id,
                             'quantity' => $item['quantity'],

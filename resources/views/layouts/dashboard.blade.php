@@ -41,10 +41,10 @@
     <script>
         var base_url = $('body').data('url');
 
-        document.getElementsByClassName('numeric-input').addEventListener('input', function(e) {
-            // Hanya izinkan angka 0-9
-            this.value = this.value.replace(/[^0-9]/g, '');
-
+        document.addEventListener('input', function(e) {
+            if (e.target.classList.contains('numeric-input')) {
+                e.target.value = e.target.value.replace(/[^0-9]/g, '');
+            }
         });
 
         function formatRupiah(angka) {

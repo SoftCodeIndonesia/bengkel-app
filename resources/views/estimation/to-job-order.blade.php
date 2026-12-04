@@ -871,6 +871,13 @@
                 initItemRowEvents(row, type);
             })
 
+            document.querySelectorAll('.item-row').forEach(row => {
+                const qtyInput = row.querySelector('.quantity');
+                if (qtyInput) {
+                    qtyInput.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            })
+
             // Initialize item row events
             function initItemRowEvents(row, type) {
 
