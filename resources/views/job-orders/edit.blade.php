@@ -894,6 +894,13 @@
                 initItemRowEvents(row, type);
             })
 
+            document.querySelectorAll('.item-row').forEach(row => {
+                const qtyInput = row.querySelector('.quantity');
+                if (qtyInput) {
+                    qtyInput.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            })
+
             // Initialize item row events
             function initItemRowEvents(row, type) {
 
@@ -1093,9 +1100,6 @@
                 $('input[name="total_diskon_item"]').val(originalNumber($('input[name="total_diskon_item"]')
                     .val()));
             });
-
-            // Set default date to today
-            document.getElementById('service_at').value = new Date().toISOString().slice(0, 16);
 
             var table = $('#product-table-list').DataTable({
                 processing: true,
