@@ -15,6 +15,7 @@ use App\Models\CustomerVehicle;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
 use App\Models\ServicePackage;
+use App\Models\Employee;
 use App\Models\Supply;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -113,8 +114,9 @@ class JobOrderController extends Controller
     {
 
         $packages = ServicePackage::all();
+        $employees = Employee::orderBy('name')->get();
 
-        return view('job-orders.create', compact('packages'));
+        return view('job-orders.create', compact('packages', 'employees'));
     }
 
     protected function validateRequest(Request $request)
@@ -126,6 +128,8 @@ class JobOrderController extends Controller
             'items.*.product_id' => 'required',
             'items.*.quantity' => 'required|numeric',
             'items.*.diskon_value' => 'nullable|numeric|min:0',
+            'items.*.pics' => 'nullable|array',
+            'items.*.pics.*' => 'integer|exists:employees,id',
             'breakdowns' => 'nullable|array',
             'breakdowns.*.name' => 'required|string|max:255',
             'diskon_unit' => 'nullable|in:percentage,nominal',
@@ -214,7 +218,7 @@ class JobOrderController extends Controller
                     $product = Product::withTrashed()->find($item['product_id']);
                 }
 
-
+                $pics = $item['pics'] ?? [];
                 $subtotal = $product->unit_price * $item['quantity'];
 
                 if ($product->tipe == 'jasa') {
@@ -244,6 +248,7 @@ class JobOrderController extends Controller
 
                 // dd($data_input);
                 $order_item = $jobOrder->orderItems()->create($data_input);
+                $order_item->syncPics($pics);
 
                 // Kurangi stok jika produk adalah sparepart
                 // if ($product->tipe != 'jasa') {
@@ -289,16 +294,14 @@ class JobOrderController extends Controller
             'customerVehicle.customer',
             'customerVehicle.vehicle',
             'orderItems.product',
+            'orderItems.pics',
             'breakdowns',
             'invoice',
-            'orderItems',
-            'orderItems.product'
         ]);
 
-        // dd($jobOrder->statuses());
+        $picIncomeSummary = $jobOrder->picIncomeSummary();
 
-
-        return view('job-orders.show', compact('jobOrder'));
+        return view('job-orders.show', compact('jobOrder', 'picIncomeSummary'));
     }
     public function print(string $id)
     {
@@ -315,9 +318,10 @@ class JobOrderController extends Controller
 
     public function edit(JobOrder $jobOrder)
     {
-        $jobOrder->load(['orderItems.product', 'breakdowns', 'customerVehicle', 'customerVehicle.customer', 'customerVehicle.vehicle']);
+        $jobOrder->load(['orderItems.product', 'orderItems.pics', 'breakdowns', 'customerVehicle', 'customerVehicle.customer', 'customerVehicle.vehicle']);
         $customerVehicles = CustomerVehicle::with(['customer', 'vehicle'])->get();
         $products = Product::all();
+        $employees = Employee::orderBy('name')->get();
 
         // dd($jobOrder);
 
@@ -337,7 +341,7 @@ class JobOrderController extends Controller
             $total_diskon += $diskon_nominal;
         }
 
-        return view('job-orders.edit', compact('jobOrder', 'customerVehicles', 'products', 'total_sparepart', 'total_service', 'total_diskon'));
+        return view('job-orders.edit', compact('jobOrder', 'customerVehicles', 'products', 'employees', 'total_sparepart', 'total_service', 'total_diskon'));
     }
 
     public function update(Request $request, JobOrder $jobOrder)
@@ -400,8 +404,7 @@ class JobOrderController extends Controller
                         $product = Product::find($data_item);
                     }
 
-
-
+                    $pics = $item['pics'] ?? [];
                     $subtotal = $product->unit_price * $item['quantity'];
 
 
@@ -434,6 +437,7 @@ class JobOrderController extends Controller
 
                     // dd($data_input);
                     $jobOrderItem = $jobOrder->orderItems()->create($data_input);
+                    $jobOrderItem->syncPics($pics);
 
                     $findSupply = Supply::where('job_order_id', $jobOrder->id)->first();
 
@@ -482,6 +486,7 @@ class JobOrderController extends Controller
 
 
                     $orderItem->save();
+                    $orderItem->syncPics($item['pics'] ?? []);
                 }
             }
 

@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\JobOrder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -28,6 +29,32 @@ class OrderItem extends Model
     public function jobOrder()
     {
         return $this->belongsTo(JobOrder::class, 'order_id');
+    }
+
+    public function pics(): BelongsToMany
+    {
+        return $this->belongsToMany(Employee::class, 'employee_order_item')->withTimestamps();
+    }
+
+    public function syncPics(array $employeeIds = []): void
+    {
+        if ($this->product && $this->product->tipe === 'jasa') {
+            $this->pics()->sync(array_values(array_unique($employeeIds)));
+            return;
+        }
+
+        $this->pics()->detach();
+    }
+
+    public function picIncomeShare(): float
+    {
+        $count = $this->pics->count();
+
+        if ($count === 0) {
+            return 0.0;
+        }
+
+        return (float) $this->price_after_diskon / $count;
     }
 
     public function calculateTotal()

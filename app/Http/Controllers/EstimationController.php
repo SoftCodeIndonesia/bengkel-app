@@ -10,6 +10,7 @@ use App\Models\OrderItem;
 use App\Models\Estimation;
 use Illuminate\Http\Request;
 use App\Models\ServicePackage;
+use App\Models\Employee;
 use App\Models\CustomerVehicle;
 use Yajra\DataTables\DataTables;
 use Illuminate\Support\Facades\DB;
@@ -84,14 +85,16 @@ class EstimationController extends Controller
     public function create()
     {
         $packages = ServicePackage::all();
-        return view('estimation.create', compact('packages'));
+        $employees = Employee::orderBy('name')->get();
+        return view('estimation.create', compact('packages', 'employees'));
     }
 
     public function toJobOrder(string $id)
     {
-        $jobOrder = JobOrder::find($id);
+        $jobOrder = JobOrder::with('orderItems.product', 'orderItems.pics')->find($id);
+        $employees = Employee::orderBy('name')->get();
 
-        return view('estimation.to-job-order', compact('jobOrder'));
+        return view('estimation.to-job-order', compact('jobOrder', 'employees'));
     }
 
     /**
@@ -153,8 +156,7 @@ class EstimationController extends Controller
                     $product = Product::find($data_item);
                 }
 
-
-
+                $pics = $item['pics'] ?? [];
                 $subtotal = $product->unit_price * $item['quantity'];
 
                 if ($product->tipe == 'jasa') {
@@ -184,6 +186,7 @@ class EstimationController extends Controller
 
                 // dd($data_input);
                 $order_item = $jobOrder->orderItems()->create($data_input);
+                $order_item->syncPics($pics);
 
                 // Kurangi stok jika produk adalah sparepart
                 // if ($product->tipe != 'jasa') {
@@ -228,8 +231,9 @@ class EstimationController extends Controller
      */
     public function show($id)
     {
-        $jobOrder = Estimation::find($id);
-        return view('estimation.show', compact('jobOrder'));
+        $jobOrder = Estimation::with('orderItems.product', 'orderItems.pics', 'customerVehicle.customer', 'customerVehicle.vehicle')->findOrFail($id);
+        $picIncomeSummary = $jobOrder->picIncomeSummary();
+        return view('estimation.show', compact('jobOrder', 'picIncomeSummary'));
     }
 
     /**
@@ -238,11 +242,12 @@ class EstimationController extends Controller
     public function edit(string $id)
     {
 
-        $jobOrder = JobOrder::with('orderItems', 'orderItems.product')->find($id);
+        $jobOrder = JobOrder::with('orderItems.product', 'orderItems.pics')->find($id);
 
         // $jobOrder->load(['orderItems.product', 'breakdowns', 'customerVehicle', 'customerVehicle.customer', 'customerVehicle.vehicle']);
         $customerVehicles = CustomerVehicle::with(['customer', 'vehicle'])->get();
         $products = Product::all();
+        $employees = Employee::orderBy('name')->get();
 
         $total_sparepart = 0;
         $total_service = 0;
@@ -261,7 +266,7 @@ class EstimationController extends Controller
             $total_diskon += $diskon_nominal;
         }
 
-        return view('estimation.edit', compact('jobOrder', 'customerVehicles', 'products', 'total_sparepart', 'total_service', 'total_diskon'));
+        return view('estimation.edit', compact('jobOrder', 'customerVehicles', 'products', 'employees', 'total_sparepart', 'total_service', 'total_diskon'));
     }
 
     /**
@@ -328,6 +333,7 @@ class EstimationController extends Controller
                         $product = Product::find($data_item);
                     }
 
+                    $pics = $item['pics'] ?? [];
                     $subtotal = $product->unit_price * $item['quantity'];
 
 
@@ -355,7 +361,8 @@ class EstimationController extends Controller
                     }
 
                     // dd($data_input);
-                    $jobOrder->orderItems()->create($data_input);
+                    $orderItem = $jobOrder->orderItems()->create($data_input);
+                    $orderItem->syncPics($pics);
                 } else {
                     $orderItem = OrderItem::find($item['id']);
 
@@ -373,6 +380,7 @@ class EstimationController extends Controller
                     $orderItem->price_after_diskon = $subtotal - $potongan;
 
                     $orderItem->save();
+                    $orderItem->syncPics($item['pics'] ?? []);
                 }
             }
 
@@ -429,6 +437,8 @@ class EstimationController extends Controller
             'items.*.product_id' => 'required',
             'items.*.quantity' => 'required|numeric',
             'items.*.diskon_value' => 'nullable|numeric|min:0',
+            'items.*.pics' => 'nullable|array',
+            'items.*.pics.*' => 'integer|exists:employees,id',
             'breakdowns' => 'nullable|array',
             'breakdowns.*.name' => 'required|string|max:255',
             'diskon_unit' => 'nullable|in:percentage,nominal',
