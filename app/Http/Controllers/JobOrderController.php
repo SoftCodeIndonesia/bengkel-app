@@ -166,7 +166,7 @@ class JobOrderController extends Controller
 
 
 
-        DB::transaction(function () use ($request) {
+        $jobOrder = DB::transaction(function () use ($request) {
 
             if ($request->customer_vehicle_id) {
                 $customerVehicle = CustomerVehicle::find($request->customer_vehicle_id);
@@ -284,8 +284,10 @@ class JobOrderController extends Controller
                     ]);
                 }
             }
+
+            return $jobOrder;
         });
-        return redirect()->route('job-orders.index')->with('success', 'Job Order berhasil dibuat');
+        return redirect()->route('job-orders.show', $jobOrder)->with('success', 'Job Order berhasil dibuat');
     }
 
     public function show(JobOrder $jobOrder)
