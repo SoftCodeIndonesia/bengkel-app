@@ -317,6 +317,12 @@
                             Absensi Karyawan</a>
                     </li>
 
+                    <li>
+                        <a href="{{ route('reports.pic-income') }}"
+                            class="flex items-center w-full p-2  transition duration-75 rounded-lg pl-11 group  text-gray-400 hover:bg-gray-700">Laporan
+                            Pendapatan PIC</a>
+                    </li>
+
                 </ul>
             </li>
 

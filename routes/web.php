@@ -263,6 +263,9 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/reports/export-excel', [ReportController::class, 'exportExcel'])->name('reports.export-excel');
 
+    Route::get('/reports/pic-income', [ReportController::class, 'picIncome'])->name('reports.pic-income');
+    Route::get('/reports/pic-income/{employee}', [ReportController::class, 'picIncomeDetail'])->name('reports.pic-income.detail');
+
     Route::resource('users', UserController::class)->except(['show']);
     Route::resource('roles', RoleController::class)->except(['show']);
 

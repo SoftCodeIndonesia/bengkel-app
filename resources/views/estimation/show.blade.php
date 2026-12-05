@@ -165,6 +165,7 @@
                                     <th class="px-4 py-3 text-right">Subtotal</th>
                                     <th class="px-4 py-3 text-right">Diskon</th>
                                     <th class="px-4 py-3 text-right">Total</th>
+                                    <th class="px-4 py-3 text-center">PIC</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -206,12 +207,66 @@
                                         @endif
                                         <td class="px-4 py-3 text-right">Rp
                                             {{ number_format($item->price_after_diskon, 2, ',', '.') }}</td>
+                                        <td class="px-4 py-3 text-center">
+                                            @if ($item->product->tipe === 'jasa')
+                                                @php
+                                                    $picPayload = $item->pics->map(fn($p) => [
+                                                        'name' => $p->name,
+                                                        'position' => $p->position,
+                                                        'income' => number_format($item->picIncomeShare(), 2, ',', '.'),
+                                                    ])->values();
+                                                @endphp
+                                                <button type="button" class="pic-detail-btn inline-flex items-center gap-2 px-3 py-1 bg-gray-600 hover:bg-gray-500 text-white rounded-md text-xs"
+                                                    data-item-name="{{ $item->product->name }}"
+                                                    data-pics='@json($picPayload)'>
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                                                    </svg>
+                                                    <span>{{ $item->pics->count() }}</span>
+                                                </button>
+                                            @else
+                                                <span class="text-gray-500">-</span>
+                                            @endif
+                                        </td>
                                     </tr>
                                 @endforeach
                             </tbody>
                         </table>
                     </form>
                 </div>
+            </div>
+
+            <div class="bg-gray-700 p-4 rounded-lg border border-gray-600 mb-6">
+                <h3 class="text-lg font-medium text-white mb-4">Pendapatan PIC</h3>
+                @if (($picIncomeSummary ?? collect())->isEmpty())
+                    <p class="text-sm text-gray-400">Belum ada PIC yang ditetapkan pada item jasa.</p>
+                @else
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left text-gray-400">
+                            <thead class="text-xs uppercase bg-gray-600 text-gray-300">
+                                <tr>
+                                    <th class="px-4 py-3">PIC</th>
+                                    <th class="px-4 py-3 text-right">Jumlah Jasa</th>
+                                    <th class="px-4 py-3 text-right">Total Pendapatan</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($picIncomeSummary as $row)
+                                    <tr class="border-b border-gray-600">
+                                        <td class="px-4 py-3 text-gray-200">
+                                            {{ $row->employee->name }}
+                                            @if ($row->employee->position)
+                                                <span class="text-xs text-gray-400">({{ $row->employee->position }})</span>
+                                            @endif
+                                        </td>
+                                        <td class="px-4 py-3 text-right">{{ $row->services }}</td>
+                                        <td class="px-4 py-3 text-right text-gray-200">Rp {{ number_format($row->total, 2, ',', '.') }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
             </div>
 
             <div class="bg-gray-700 p-4 rounded-lg border border-gray-600 mb-6">
@@ -257,6 +312,7 @@
             </div>
         </div>
     </div>
+    @include('partials.pic-modal')
 @endsection
 
 @push('scripts')
@@ -356,6 +412,46 @@
                     if (result.isConfirmed) {
                         $('#delete-breakdowns-form').submit();
                     }
+                });
+            });
+        });
+    </script>
+@endpush
+
+@push('scripts')
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const modal = document.getElementById('pic-modal');
+            const body = document.getElementById('pic-modal-body');
+            const subtitle = document.getElementById('pic-modal-subtitle');
+            const save = document.getElementById('pic-modal-save');
+            const cancel = document.getElementById('pic-modal-cancel');
+            const close = document.getElementById('pic-modal-close');
+            if (save) save.classList.add('hidden');
+            if (cancel) cancel.textContent = 'Tutup';
+
+            function closeModal() { modal.classList.add('hidden'); modal.style.display='none'; }
+            if (close) close.addEventListener('click', closeModal);
+            if (cancel) cancel.addEventListener('click', closeModal);
+            if (modal) modal.addEventListener('click', function(e) { if (e.target === this) closeModal(); });
+
+            document.querySelectorAll('.pic-detail-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const pics = JSON.parse(this.dataset.pics || '[]');
+                    subtitle.textContent = this.dataset.itemName || 'Jasa';
+                    body.innerHTML = pics.length ? pics.map(pic => `
+                        <div class="flex items-center justify-between gap-3 p-3 bg-gray-700 rounded border border-gray-600">
+                            <div>
+                                <div class="text-sm text-gray-100">${pic.name}</div>
+                                <div class="text-xs text-gray-400">${pic.position || '-'}</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-xs text-gray-400">Pendapatan</div>
+                                <div class="text-sm text-gray-200">Rp ${pic.income}</div>
+                            </div>
+                        </div>
+                    `).join('') : '<p class="text-sm text-gray-400">Belum ada PIC.</p>';
+                    modal.classList.remove('hidden'); modal.style.display='flex';
                 });
             });
         });

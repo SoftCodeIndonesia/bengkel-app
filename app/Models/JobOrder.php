@@ -10,6 +10,7 @@ use App\Models\CustomerVehicle;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Support\Collection;
 
 class JobOrder extends Model
 {
@@ -68,7 +69,7 @@ class JobOrder extends Model
     public function invoice()
     {
         return $this->hasOne(Invoice::class, 'reference_id', 'id')
-            ->where('tipe', 'service');
+            ->whereIn('tipe', ['service', 'services']);
     }
 
     public function followUp()
@@ -199,27 +200,43 @@ class JobOrder extends Model
 
     public function recalculateTotals()
     {
-        // Calculate subtotal (sum of all item prices before discount)
-        $subtotal = $this->orderItems()->sum('price_after_diskon');
+        $subtotal = $this->orderItems()->sum('total_price');
+        $total = $this->orderItems()->sum('price_after_diskon');
+        $totalDiscount = $subtotal - $total;
 
-        // Calculate total discount from all items
-        $totalDiscount = 0;
-
-        $this->orderItems->each(function ($item) use (&$totalDiscount) {
-            // Calculate discount for each item (percentage of item's total price)
-            $itemDiscount = $item->total_price * ($item->diskon_value / 100);
-            $totalDiscount += $itemDiscount;
-        });
-
-        // Calculate final total
-        $total = $subtotal - $totalDiscount;
-
-        // Update job order with new totals
         $this->update([
             'subtotal' => $subtotal,
-            'diskon_value' => $totalDiscount, // Store as nominal value
-            'diskon_unit' => 'nominal', // Always store as nominal in job order
+            'diskon_value' => $totalDiscount,
+            'diskon_unit' => 'nominal',
             'total' => $total
         ]);
+    }
+
+    public function picIncomeSummary(): Collection
+    {
+        $summary = collect();
+
+        $this->orderItems->each(function ($item) use ($summary) {
+            if (!$item->product || $item->product->tipe !== 'jasa' || $item->pics->isEmpty()) {
+                return;
+            }
+
+            $share = $item->picIncomeShare();
+
+            foreach ($item->pics as $pic) {
+                $current = $summary->get($pic->id, (object) [
+                    'employee' => $pic,
+                    'services' => 0,
+                    'total' => 0.0,
+                ]);
+
+                $current->services += 1;
+                $current->total += $share;
+
+                $summary->put($pic->id, $current);
+            }
+        });
+
+        return $summary->sortByDesc('total')->values();
     }
 }

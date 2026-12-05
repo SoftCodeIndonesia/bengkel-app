@@ -372,6 +372,7 @@
                                     <th class="p-2">Jasa</th>
                                     <th class="p-2">Kategori</th>
                                     <th class="p-2">FRT (Jam)</th>
+                                    <th class="p-2 text-center">PIC</th>
                                     <th class="p-2">Subtotal</th>
                                     <th class="p-2">Diskon (%)</th>
                                     <th class="p-2">Total</th>
@@ -551,6 +552,7 @@
             </div>
         </div>
     </div>
+    @include('partials.pic-modal')
 @endsection
 
 @push('scripts')
@@ -573,6 +575,112 @@
             let itemCounter = 1;
             let breakdownCounter = 1;
             let customer_form_active = false;
+            const employees = @json(($employees ?? collect())->map(fn($e) => ['id' => $e->id, 'name' => $e->name, 'position' => $e->position])->values());
+            let activePicRow = null;
+
+            function getRowPicIds(row) {
+                return Array.from(row.querySelectorAll('.pic-input')).map(input => Number(input.value));
+            }
+
+            function setRowPics(row, ids) {
+                const container = row.querySelector('.pic-inputs');
+                const namePrefix = row.dataset.picName || '';
+                container.innerHTML = ids.map(id => `<input type="hidden" class="pic-input" name="${namePrefix}" value="${id}">`).join('');
+                const count = ids.length;
+                const label = row.querySelector('.pic-summary');
+                if (label) label.textContent = count ? `${count} PIC dipilih` : '0 PIC';
+            }
+
+            function openPicModal(row) {
+                activePicRow = row;
+                const selected = getRowPicIds(row);
+                const itemName = row.dataset.itemName || 'Jasa';
+                document.getElementById('pic-modal-subtitle').textContent = itemName;
+                const body = document.getElementById('pic-modal-body');
+                body.innerHTML = employees.map(employee => {
+                    const checked = selected.includes(Number(employee.id)) ? 'checked' : '';
+                    const label = employee.position ? `${employee.name} (${employee.position})` : employee.name;
+                    return `<label class="flex items-center gap-3 p-3 bg-gray-700 rounded border border-gray-600 cursor-pointer hover:bg-gray-600">
+                        <input type="checkbox" class="pic-modal-checkbox rounded border-gray-500 text-blue-600 focus:ring-blue-500" value="${employee.id}" ${checked}>
+                        <span class="text-sm text-gray-100">${label}</span>
+                    </label>`;
+                }).join('') || '<p class="text-sm text-gray-400">Tidak ada data karyawan.</p>';
+                const saveBtn = document.getElementById('pic-modal-save');
+                const cancelBtn = document.getElementById('pic-modal-cancel');
+                if (saveBtn) saveBtn.classList.remove('hidden');
+                if (cancelBtn) cancelBtn.textContent = 'Batal';
+                const modal = document.getElementById('pic-modal'); modal.classList.remove('hidden'); modal.style.display='flex';
+            }
+
+            function closePicModal() {
+                activePicRow = null;
+                const modal = document.getElementById('pic-modal');
+                modal.classList.add('hidden');
+                modal.style.display = 'none';
+            }
+
+            document.getElementById('pic-modal-close').addEventListener('click', closePicModal);
+            document.getElementById('pic-modal-cancel').addEventListener('click', closePicModal);
+            document.getElementById('pic-modal-save').addEventListener('click', function() {
+                if (!activePicRow) return closePicModal();
+                const ids = Array.from(document.querySelectorAll('.pic-modal-checkbox:checked')).map(input => Number(input.value));
+                setRowPics(activePicRow, ids);
+                closePicModal();
+            });
+            document.getElementById('pic-modal').addEventListener('click', function(e) {
+                if (e.target === this) closePicModal();
+            });
+
+
+            document.addEventListener('click', function(e) {
+                const btn = e.target.closest('.pic-open-btn');
+                if (!btn) return;
+                const row = btn.closest('tr');
+                if (!row) return;
+                const typeInput = row.querySelector('input[name*="[type]"]');
+                const rowType = (typeInput && typeInput.value) || row.dataset.tipe || '';
+                if (rowType !== 'jasa') return;
+                if (typeInput) row.dataset.picName = typeInput.name.replace('[type]', '[pics][]');
+                if (!row.dataset.picName) {
+                    const existing = row.querySelector('.pic-input');
+                    if (existing) row.dataset.picName = existing.name;
+                }
+                if (!row.dataset.picName) {
+                    const idInput = row.querySelector('input[name*="[id]"]');
+                    if (idInput) row.dataset.picName = idInput.name.replace('[id]', '[pics][]');
+                }
+                const itemName = row.dataset.itemName || row.querySelector('td span')?.textContent?.trim();
+                if (itemName) row.dataset.itemName = itemName;
+                openPicModal(row);
+            });
+            function initPicSelect(container) {
+                const rows = [];
+                if (container && container.matches && container.matches('tr.item-row')) rows.push(container);
+                if (container && container.querySelectorAll) container.querySelectorAll('tr.item-row').forEach(r => rows.push(r));
+                rows.forEach(row => {
+                    const typeInput = row.querySelector('input[name*="[type]"]');
+                    const rowType = (typeInput && typeInput.value) || row.dataset.tipe || '';
+                    if (rowType !== 'jasa') return;
+                    if (typeInput) row.dataset.picName = typeInput.name.replace('[type]', '[pics][]');
+                    if (!row.dataset.picName) {
+                        const existing = row.querySelector('.pic-input');
+                        if (existing) row.dataset.picName = existing.name;
+                    }
+                    if (!row.dataset.picName) {
+                        const idInput = row.querySelector('input[name*="[id]"]');
+                        if (idInput) row.dataset.picName = idInput.name.replace('[id]', '[pics][]');
+                    }
+                    const itemName = row.dataset.itemName || row.querySelector('td span')?.textContent?.trim();
+                    if (itemName) row.dataset.itemName = itemName;
+                    const btn = row.querySelector('.pic-open-btn');
+                    if (btn && !btn.dataset.bound) {
+                        btn.dataset.bound = '1';
+                        btn.addEventListener('click', () => openPicModal(row));
+                    }
+                });
+            }
+
+            initPicSelect(document);
 
             $('#package').change(function(e) {
                 e.preventDefault();
@@ -732,7 +840,11 @@
                             <input type="number" name="items[${itemCounter}][quantity]" value="${quantity}" min="0.1" step="0.01"
                                 class="quantity bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2 w-full">
                         </td>
-                        
+                        <td class="p-2 text-center" width="160px">
+                            <div class="pic-inputs"></div>
+                            <button type="button" class="pic-open-btn px-3 py-1 bg-gray-600 hover:bg-gray-500 text-white rounded-md text-xs">Atur PIC</button>
+                            <div class="pic-summary text-xs text-gray-400 mt-1">0 PIC</div>
+                        </td>
                         <td class="p-2 text-right">
                             <span class="subtotal text-gray-300">Rp ${formatRupiah(base_price * quantity)}</span>
                         </td>
@@ -761,6 +873,7 @@
                 // Initialize TomSelect for the new row
                 const select = row.querySelector('.product-select');
                 // initializeProductSelect(select, tipe);
+                initPicSelect(row);
 
                 // Add event listeners for calculations
                 initItemRowEvents(row, tipe);
@@ -833,7 +946,11 @@
                             <input type="number" name="items[${itemCounter}][quantity]" min="0.01" step="0.01" value="${data.quantity}"
                                 class="quantity bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2 w-full">
                         </td>
-                        
+                        <td class="p-2 text-center" width="160px">
+                            <div class="pic-inputs"></div>
+                            <button type="button" class="pic-open-btn px-3 py-1 bg-gray-600 hover:bg-gray-500 text-white rounded-md text-xs">Atur PIC</button>
+                            <div class="pic-summary text-xs text-gray-400 mt-1">0 PIC</div>
+                        </td>
                         <td class="p-2 text-right">
                             <span class="subtotal text-gray-300">Rp ${formatNumber(data.subtotal)}</span>
                         </td>
@@ -861,7 +978,7 @@
 
                 // Initialize TomSelect for the new row
                 const select = row.querySelector('.product-select');
-
+                initPicSelect(row);
 
                 // Add event listeners for calculations
                 initItemRowEvents(row, type);

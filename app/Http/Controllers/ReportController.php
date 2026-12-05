@@ -12,6 +12,8 @@ use Illuminate\Support\Carbon;
 use App\Http\Controllers\Controller;
 use App\Models\Invoice;
 use Maatwebsite\Excel\Facades\Excel;
+use App\Models\Employee;
+use App\Models\OrderItem;
 
 class ReportController extends Controller
 {
@@ -172,5 +174,125 @@ class ReportController extends Controller
         $operationalExpenses = Expense::whereBetween('date', [$startDate, $endDate])->whereNull('deleted_at')->get();
 
         return Excel::download(new Report($jobOrderIncome, $salesIncome, $purchaseExpenses, $operationalExpenses), 'laporan-' . $startDate . '-' . $endDate . '.xlsx');
+    }
+
+    public function picIncome(Request $request)
+    {
+        $startDate = $request->input('start_date', Carbon::now()->subDays(30)->format('Y-m-d'));
+        $endDate = $request->input('end_date', Carbon::now()->format('Y-m-d'));
+
+        $items = $this->picIncomeItems($startDate, $endDate);
+        $summary = $this->buildPicIncomeSummary($items);
+
+        return view('report.pic-income', compact('startDate', 'endDate', 'summary'));
+    }
+
+    public function picIncomeDetail(Employee $employee, Request $request)
+    {
+        $startDate = $request->input('start_date', Carbon::now()->subDays(30)->format('Y-m-d'));
+        $endDate = $request->input('end_date', Carbon::now()->format('Y-m-d'));
+
+        $items = $this->picIncomeItems($startDate, $endDate)
+            ->filter(fn($item) => $item->pics->contains('id', $employee->id));
+
+        $rows = $items->map(function ($item) use ($employee) {
+            $share = $item->pics->count() > 0 ? (float) $item->price_after_diskon / $item->pics->count() : 0;
+            $jobOrder = $item->jobOrder;
+            $invoice = $jobOrder?->invoice;
+            $customer = $jobOrder?->customerVehicle?->customer;
+            $vehicle = $jobOrder?->customerVehicle?->vehicle;
+
+            return [
+                'invoice_date_raw' => optional($invoice?->date)->format('Y-m-d H:i:s'),
+                'invoice_date' => optional($invoice?->date)->format('d M Y'),
+                'job_order_id' => $jobOrder?->id,
+                'job_order_number' => $jobOrder?->unique_id,
+                'customer' => $customer?->name,
+                'vehicle' => $vehicle ? trim(($vehicle->merk ?? '') . ' - ' . ($vehicle->no_pol ?? '')) : null,
+                'service' => $item->product?->name,
+                'price_after_diskon' => (float) $item->price_after_diskon,
+                'pic_count' => $item->pics->count(),
+                'income' => $share,
+            ];
+        })->sortByDesc('invoice_date_raw')->values()->map(function ($row) {
+            unset($row['invoice_date_raw']);
+            return $row;
+        })->values();
+
+        return response()->json([
+            'employee' => [
+                'id' => $employee->id,
+                'name' => $employee->name,
+                'position' => $employee->position,
+            ],
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+            'total' => $rows->sum('income'),
+            'rows' => $rows,
+        ]);
+    }
+
+    private function picIncomeItems(string $startDate, string $endDate)
+    {
+        return OrderItem::query()
+            ->whereHas('product', function ($query) {
+                $query->where('tipe', 'jasa');
+            })
+            ->whereHas('pics')
+            ->whereHas('jobOrder', function ($query) use ($startDate, $endDate) {
+                $query->where('status', 'completed')
+                    ->whereHas('invoice', function ($invoiceQuery) use ($startDate, $endDate) {
+                        $invoiceQuery->whereIn('tipe', ['services', 'service'])
+                            ->where('status', 'paid')
+                            ->whereDate('date', '>=', $startDate)
+                            ->whereDate('date', '<=', $endDate);
+                    });
+            })
+            ->with([
+                'product',
+                'pics',
+                'jobOrder.invoice',
+                'jobOrder.customerVehicle.customer',
+                'jobOrder.customerVehicle.vehicle',
+            ])
+            ->get();
+    }
+
+    private function buildPicIncomeSummary($items)
+    {
+        $summary = [];
+
+        foreach ($items as $item) {
+            $picCount = $item->pics->count();
+            if ($picCount === 0) {
+                continue;
+            }
+
+            $share = (float) $item->price_after_diskon / $picCount;
+
+            foreach ($item->pics as $pic) {
+                if (!isset($summary[$pic->id])) {
+                    $summary[$pic->id] = [
+                        'employee' => $pic,
+                        'services_count' => 0,
+                        'wo_ids' => [],
+                        'total_income' => 0.0,
+                    ];
+                }
+
+                $summary[$pic->id]['services_count']++;
+                $summary[$pic->id]['wo_ids'][$item->order_id] = true;
+                $summary[$pic->id]['total_income'] += $share;
+            }
+        }
+
+        return collect($summary)
+            ->map(function ($row) {
+                $row['wo_count'] = count($row['wo_ids']);
+                unset($row['wo_ids']);
+                return $row;
+            })
+            ->sortByDesc('total_income')
+            ->values();
     }
 }
