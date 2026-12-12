@@ -115,32 +115,19 @@
                         <tr>
 
                             <th class=" px-2" width="30px">No</th>
-                            <th class="px-4  text-left" width="20%">Sparepart/Jasa</th>
+                            <th class="px-4  text-left" width="50%">Sparepart/Jasa</th>
                             <th class="px-4  text-left">Kategori</th>
                             <th class="px-4  text-right">FRT/QTY</th>
-                            <th class="px-4 py-3 text-right">Harga</th>
-                            <th class="px-4 py-3 text-right">Diskon</th>
-                            <th class="px-4 py-3 text-right">Subtotal</th>
-                            <th class="px-4 py-3 text-right">Total</th>
+                            <th class="px-4  text-right">Harga</th>
+                            <th class=" text-right px-2">Subtotal</th>
                         </tr>
                     </thead>
                     @php
                         $index = 1;
-                        $sumSubtotal = 0;
-                        $sumDiskon = 0;
                     @endphp
                     <tbody>
                         @foreach ($jobOrder->orderItems as $item)
                             @if ($item->product->tipe != 'jasa')
-                                @php
-                                    $diskon = $item->unit_price * ($item->diskon_value / 100);
-                                    $unit_price = $item->markup_price + $diskon;
-                                    
-                                    $total = $item->markup_price * $item->quantity;
-                                    $sumDiskon += $diskon;
-                                    $sumSubtotal += $total;
-
-                                @endphp
                                 <tr class="border">
 
                                     <td class=" px-2">{{ $index }}</td>
@@ -149,13 +136,10 @@
                                     <td class="px-4  text-right">{{ $item->quantity }}
                                     </td>
                                     <td class="px-4  text-right">
-                                        {{ number_format($unit_price, 0, ',', '.') }}</td>
+                                        {{ number_format($item->unit_price, 0, ',', '.') }}</td>
                                     <td class="px-2  text-right">
-                                        {{ number_format($diskon, 0, ',', '.') }}</td>
-                                    <td class="px-4 py-3 text-right">
-                                                {{ number_format($item->markup_price, 0, ',', '.') }}</td>
-                                    <td class="px-4 py-3 text-right">
-                                                {{ number_format($total, 0, ',', '.') }}</td>
+                                        {{ number_format($item->total_price, 0, ',', '.') }}</td>
+
                                 </tr>
                                 @php
                                     $index++;
@@ -164,15 +148,6 @@
                         @endforeach
                         @foreach ($jobOrder->orderItems as $item)
                             @if ($item->product->tipe == 'jasa')
-                                    @php
-                                        $basePrice = 100000 * $item->quantity;
-                                        $diskon = $basePrice * ($item->diskon_value / 100);
-                                        $unit_price = $item->markup_price + $diskon;
-                                        $total = $item->markup_price * $item->quantity;
-
-                                        $sumDiskon += $diskon;
-                                        $sumSubtotal += $total;
-                                    @endphp
                                 <tr class="border">
 
                                     <td class="px-2">{{ $index }}</td>
@@ -180,14 +155,10 @@
                                     <td class="px-4">Jasa</td>
                                     <td class="px-4 text-right">{{ $item->quantity }}
                                     </td>
-                                    <td class="px-4 text-right">{{$unit_price}}</td>
+                                    <td class="px-4 text-right"></td>
                                     <td class="px-2 text-right">
-                                        {{ number_format($diskon, 0, ',', '.') }}</td>
-                                    <td class="px-4 py-3 text-right">
-                                                    {{ number_format($item->markup_price, 0, ',', '.') }}
-                                                </td>
-                                            <td class="px-4 py-3 text-right">
-                                                {{ number_format($total, 0, ',', '.') }}</td>
+                                        {{ number_format($item->total_price, 0, ',', '.') }}</td>
+
                                 </tr>
                                 @php
                                     $index++;
@@ -211,26 +182,23 @@
                             <tr>
                                 <th class="text-left px-2" width="100px">Subtotal</th>
                                 <td class="text-right font-bold px-2">Rp
-                                    {{ number_format($sumSubtotal, 0, ',', '.') }}</td>
+                                    {{ number_format($jobOrder->subtotal, 0, ',', '.') }}</td>
                             </tr>
-                            {{-- <tr>
+                            <tr>
                                 <th class="text-left px-2" width="100px">Diskon</th>
                                 <td class="text-right font-bold px-2">
-                                    Rp
-                                        {{ number_format($diskon, 2, ',', '.') }}
-                                </td>
-                            </tr> --}}
-                            <tr>
-                                <th class="text-left px-2" width="100px">PPN</th>
-                                <td class="text-right font-bold px-2">
-                                    Rp
-                                        {{ number_format($jobOrder->ppn_amount, 2, ',', '.') }}
+                                    @if ($jobOrder->diskon_unit == 'percentage')
+                                        ({{ $jobOrder->diskon_value }}%)
+                                    @else
+                                        Rp
+                                        {{ number_format($jobOrder->diskon_value, 2, ',', '.') }}
+                                    @endif
                                 </td>
                             </tr>
                             <tr>
                                 <th class="text-left px-2" width="100px">Total</th>
                                 <td class="text-right font-bold px-2">Rp
-                                    {{ number_format($sumSubtotal + $jobOrder->ppn_amount, 2, ',', '.') }}</td>
+                                    {{ number_format($jobOrder->total, 2, ',', '.') }}</td>
                             </tr>
                         </thead>
                     </table>

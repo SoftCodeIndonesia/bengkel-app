@@ -137,11 +137,11 @@
                                             <span
                                                 class="text-xs font-medium me-2 px-2.5 py-0.5 rounded-sm {{ $clases[$item->product->grade ?? '-'] }}">{{ $item->product->grade ?? '-' }}</span>
                                         </td>
-                                        <td class="py-3 px-4 text-right text-white">
-                                            {{ $item->product->tipe == 'jasa' ? '' : 'Rp ' . number_format($item->markup_price, 0, ',', '.') }}</td>
+                                        <td class="py-3 px-4 text-right text-white">Rp
+                                            {{ number_format($item->unit_price, 0, ',', '.') }}</td>
                                         <td class="py-3 px-4 text-right text-white">{{ $item->quantity }}</td>
                                         <td class="py-3 px-4 text-right text-white">Rp
-                                            {{ number_format($item->markup_price * $item->quantity, 0, ',', '.') }}</td>
+                                            {{ number_format($item->total_price, 0, ',', '.') }}</td>
                                     </tr>
                                 @endforeach
                             @endif
@@ -158,7 +158,7 @@
                         <span class="text-white font-medium">Rp
                             {{ number_format($invoice->subtotal, 0, ',', '.') }}</span>
                     </div>
-                    @if ($invoice->diskon_unit && $invoice->diskon_value > 0)
+                    @if ($invoice->diskon_unit)
                         <div class="flex justify-between py-2">
                             <span class="text-gray-300">Diskon
                                 ({{ $invoice->diskon_unit === 'percentage' ? $invoice->diskon_value . '%' : 'Nominal' }}):</span>
@@ -172,11 +172,6 @@
                             </span>
                         </div>
                     @endif
-                    <div class="flex justify-between py-2">
-                        <span class="text-gray-300">PPN:</span>
-                        <span class="text-white font-medium">Rp
-                            {{ number_format($invoice->ppn_amount, 0, ',', '.') }}</span>
-                    </div>
                     <div class="flex justify-between py-2 border-t border-gray-600">
                         <span class="text-gray-300 font-semibold">Total:</span>
                         <span class="text-white font-bold">Rp {{ number_format($invoice->total, 0, ',', '.') }}</span>

@@ -131,12 +131,12 @@
                                     <td class="py-1 px-2 text-left">{{ ucfirst($item->product->tipe ?? '') }}
                                     </td>
                                     <td class="py-1 px-2 text-end">
-                                        {{ $item->product->tipe == 'jasa' ? '' : 'Rp ' . number_format($item->markup_price, 0, ',', '.') }}
+                                        {{ $item->product->tipe == 'jasa' ? '' : 'Rp ' . number_format($item->unit_price, 0, ',', '.') }}
                                     </td>
                                     <td class="py-1 px-2 text-end">
                                         {{ $item->quantity }}</td>
                                     <td class="py-1 px-2 text-end">Rp
-                                        {{ number_format($item->markup_price * $item->quantity, 0, ',', '.') }}</td>
+                                        {{ number_format($item->total_price, 0, ',', '.') }}</td>
                                 </tr>
                             @endforeach
                         @endif
@@ -148,22 +148,13 @@
                         <tr>
                             <td class="text-left px-2 font-bold">Diskon</td>
                             <td class="text-right px-2 font-bold" colspan="4">
-                                @if ($invoice->diskon_value > 0)
-                                    @if ($invoice->diskon_unit == 'percentage')
-                                        ({{ $invoice->diskon_value }}%)
-                                    @else
-                                        Rp
-                                        {{ number_format($invoice->diskon_value, 2, ',', '.') }}
-                                    @endif
+                                @if ($invoice->diskon_unit == 'percentage')
+                                    ({{ $invoice->diskon_value }}%)
                                 @else
-                                    -
+                                    Rp
+                                    {{ number_format($invoice->diskon_value, 2, ',', '.') }}
                                 @endif
                             </td>
-                        </tr>
-                        <tr>
-                            <td class="text-left px-2 font-bold">PPN</td>
-                            <td class="text-right px-2 font-bold" colspan="4">Rp
-                                {{ number_format($invoice->ppn_amount, 0, ',', '.') }}</td>
                         </tr>
                         <tr>
                             <td class="text-left px-2 font-bold">Grand Total</td>
@@ -181,8 +172,8 @@
             <p class="font-bold">Note</p>
             <p>Garansi Part Genuine 6 Bulan</p>
             <p>Garansi Part OEM 3 Bulan</p>
-            <p>Rekening Pembayaran : BCA 7160158951 (A/N AHMAD ULINNUHA)</p>
-  
+            <p>Rekening Pembayaran : BCA 8692734903 (A/N Imam Bayhaqi)</p>
+
         </div>
 
     </div>
