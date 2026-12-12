@@ -8,8 +8,9 @@
     <div class="bg-gray-800 shadow overflow-hidden border border-gray-600">
         <div
             class="p-4 flex flex-col sm:flex-row sm:justify-between justify-start items-start sm:items-center border-b border-gray-600">
-            <h2 class="sm:text-xl text-sm font-semibold mb-2 sm:mb-0 text-white">Detail Job Order: {{ $jobOrder->unique_id }}
+            <h2 class="sm:text-xl text-sm font-semibold mb-2 sm:mb-0 text-white">Detail {{$jobOrder->status == 'estimation' ? 'Estimasi' : 'Job Order'}}: {{ $jobOrder->unique_id }}
             </h2>
+
             <div class="flex flex-col w-full sm:w-fit sm:flex-row space-x-0 sm:space-x-2">
                 @php
                     $statusClasses = [
@@ -19,9 +20,10 @@
                         'completed' =>
                             'bg-green-500 dark:bg-green-600 dark:hover:bg-green-700 dark:focus:ring-green-800',
                         'cancelled' => 'bg-red-500',
+                        'estimation' => 'bg-yellow-500',
                     ];
                 @endphp
-
+                @if($jobOrder->status != 'estimation')
                 <button id="dropdownDefaultButton" data-dropdown-toggle="dropdown"
                     class="text-white mb-2 sm:mb-0 {{ $statusClasses[$jobOrder->status] }} hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center inline-flex items-center "
                     type="button">{{ $jobOrder->getDisplayStatus() }} <svg class="w-2.5 h-2.5 ms-3" aria-hidden="true"
@@ -41,10 +43,17 @@
                         @endforeach
                     </ul>
                 </div>
-
-
-
-                @if ($jobOrder->status != 'estimation' && $jobOrder->status != 'completed' && $jobOrder->status != 'cancelled')
+                @endif
+                @if($jobOrder->status == 'estimation')
+                <a href="{{ route('job-orders.edit', [
+                        'jobOrder' => $jobOrder->id,
+                        'status' => 'new'
+                    ]) }}"
+                    class="text-white bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg flex items-center ">
+                    Jadikan Job Order
+                </a>
+                @endif
+                @if ($jobOrder->status != 'completed' && $jobOrder->status != 'cancelled')
                     <a href="{{ route('job-orders.edit', $jobOrder->id) }}"
                         class="text-white mb-2 sm:mb-0 bg-yellow-600 hover:bg-yellow-700 px-4 py-2 rounded-lg flex items-center ">
                         <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -53,7 +62,7 @@
                         </svg>
                         Edit
                     </a>
-                    @canany(['create supply requests', 'manage inventory'])
+                    @if ($jobOrder->status != 'estimation' && auth()->user()->canany(['create supply requests', 'manage inventory']))
                         <a href="{{ route('supplies.create-from-job', $jobOrder->id) }}"
                             class="bg-purple-600 mb-2 sm:mb-0 hover:bg-purple-700 text-white px-4 py-2 rounded-lg flex items-center">
                             <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -61,7 +70,7 @@
                             </svg>
                             Buat Permintaan Supply
                         </a>
-                    @endcanany
+                    @endif
                 @endif
                 {{-- @if ($jobOrder->status == 'completed')
                     <a href="{{ route('invoices.create-from-service', $jobOrder) }}"
@@ -118,6 +127,7 @@
                                     'progress' => 'bg-blue-100 text-blue-800',
                                     'completed' => 'bg-green-500',
                                     'cancelled' => 'bg-red-500',
+                                    'estimation' => 'bg-yellow-500',
                                 ];
                                 $statusText = [
                                     'draft' => 'New',
@@ -125,6 +135,7 @@
                                     'progress' => 'Progress',
                                     'completed' => 'Selesai',
                                     'cancelled' => 'Batal',
+                                    'estimation' => 'Estimasi',
                                 ];
                             @endphp
                             <span class="px-2 py-1 text-xs rounded-full {{ $statusClasses[$jobOrder->status] }}">
@@ -207,6 +218,12 @@
                         Hapus Item Terpilih
                     </button>
                 </div>
+                @php
+                $sumTotalPrice = 0;
+                $sumSubtotal = 0;
+                $sumDiskon = 0;
+
+                @endphp
                 <div class="overflow-x-auto">
                     <form id="delete-items-form" action="{{ route('job-orders.delete-items', $jobOrder->id) }}"
                         method="POST">
@@ -224,8 +241,8 @@
                                     <th class="px-4 py-3">Kategori</th>
                                     <th class="px-4 py-3 text-right">FRT/QTY</th>
                                     <th class="px-4 py-3 text-right">Harga Satuan</th>
-                                    <th class="px-4 py-3 text-right">Subtotal</th>
                                     <th class="px-4 py-3 text-right">Diskon</th>
+                                    <th class="px-4 py-3 text-right">Subtotal</th>
                                     <th class="px-4 py-3 text-right">Total</th>
                                 </tr>
                             </thead>
@@ -235,6 +252,17 @@
                                 @endphp
                                 @foreach ($jobOrder->orderItems as $item)
                                     @if ($item->product->tipe != 'jasa')
+                                        @php
+
+                                        $diskon = $item->unit_price * ($item->diskon_value / 100);
+                                        $unit_price = $item->markup_price + $diskon;
+                                        $sumTotalPrice += $unit_price * $item->quantity;
+                                        $sumDiskon += $diskon * $item->quantity;
+
+                                        $total = $item->markup_price * $item->quantity;
+                                        $sumSubtotal += $total;
+
+                                        @endphp
                                         <tr class="border-b border-gray-600">
                                             <td class="px-4 py-3">
                                                 <input type="checkbox" name="items[]" value="{{ $item->id }}"
@@ -247,14 +275,15 @@
                                             <td class="px-4 py-3 text-right">{{ $item->quantity }}
                                             </td>
                                             <td class="px-4 py-3 text-right">Rp
-                                                {{ number_format($item->unit_price, 0, ',', '.') }}</td>
-                                            <td class="px-4 py-3 text-right">Rp
-                                                {{ number_format($item->total_price, 0, ',', '.') }}</td>
-                                            <td class="px-4 py-3 text-right">Rp
-                                                {{ number_format($item->unit_price * $item->quantity * ($item->diskon_value / 100), 0, ',', '.') }}
+                                                {{ number_format($unit_price, 2, ',', '.') }}</td>
+                                             <td class="px-4 py-3 text-right">Rp
+                                                {{ number_format($diskon, 2, ',', '.') }}
                                             </td>
                                             <td class="px-4 py-3 text-right">Rp
-                                                {{ number_format($item->price_after_diskon, 2, ',', '.') }}</td>
+                                                {{ number_format($item->markup_price, 2, ',', '.') }}</td>
+
+                                            <td class="px-4 py-3 text-right">Rp
+                                                {{ number_format($total, 2, ',', '.') }}</td>
                                         </tr>
                                         @php
                                             $index++;
@@ -263,6 +292,17 @@
                                 @endforeach
                                 @foreach ($jobOrder->orderItems as $item)
                                     @if ($item->product->tipe == 'jasa')
+                                        @php
+                                            $basePrice = 100000 * $item->quantity;
+                                            $diskon = $basePrice * ($item->diskon_value / 100);
+
+                                            $unit_price = $item->markup_price + $diskon;
+                                            $sumTotalPrice += $unit_price * $item->quantity;
+                                            $sumDiskon += $diskon * $item->quantity;
+
+                                            $total = $item->markup_price * $item->quantity;
+                                            $sumSubtotal += $total;
+                                        @endphp
                                         <tr class="border-b border-gray-600">
                                             <td class="px-4 py-3">
                                                 <input type="checkbox" name="items[]" value="{{ $item->id }}"
@@ -274,20 +314,15 @@
 
                                             <td class="px-4 py-3 text-right">{{ $item->quantity }}
                                             </td>
-                                            <td class="px-4 py-3 text-right"></td>
                                             <td class="px-4 py-3 text-right">Rp
-                                                {{ number_format($item->total_price, 0, ',', '.') }}</td>
-                                            @if ($item->product->tipe != 'jasa')
-                                                <td class="px-4 py-3 text-right">Rp
-                                                    {{ number_format($item->unit_price * $item->quantity * ($item->diskon_value / 100), 0, ',', '.') }}
-                                                </td>
-                                            @elseif($item->product->tipe == 'jasa')
-                                                <td class="px-4 py-3 text-right">Rp
-                                                    {{ number_format(100000 * $item->quantity * ($item->diskon_value / 100), 0, ',', '.') }}
-                                                </td>
-                                            @endif
+                                                {{ number_format($unit_price, 2, ',', '.') }}</td>
                                             <td class="px-4 py-3 text-right">Rp
-                                                {{ number_format($item->price_after_diskon, 2, ',', '.') }}</td>
+                                                {{ number_format($diskon, 2, ',', '.') }}</td>
+                                            <td class="px-4 py-3 text-right">Rp
+                                                    {{ number_format($item->markup_price, 2, ',', '.') }}
+                                                </td>
+                                            <td class="px-4 py-3 text-right">Rp
+                                                {{ number_format($total, 2, ',', '.') }}</td>
                                         </tr>
                                         @php
                                             $index++;
@@ -304,23 +339,29 @@
                 <h3 class="text-lg font-medium text-white mb-4">Rincian Biaya</h3>
                 <div class="overflow-x-auto">
                     <div class="flex justify-between mb-2 items-center">
-                        <span class="text-gray-300">Subtotal:</span>
+                        <span class="text-gray-300">Total Price:</span>
                         <span id="subtotal" class="text-gray-300">Rp
-                            {{ number_format($jobOrder->subtotal, 0, ',', '.') }}</span>
+                            {{ number_format($sumTotalPrice, 2, ',', '.') }}</span>
                     </div>
                     <div class="flex justify-between mb-2">
                         <span class="text-gray-300">Diskon:</span>
-                        @if ($jobOrder->diskon_unit == 'percentage')
-                            <span id="subtotal" class="text-gray-300">({{ $jobOrder->diskon_value }}%)</span>
-                        @else
-                            <span id="subtotal" class="text-gray-300">Rp
-                                {{ number_format($jobOrder->diskon_value, 2, ',', '.') }}</span>
-                        @endif
+                        <span id="subtotal" class="text-gray-300">Rp
+                                {{ number_format($sumDiskon, 2, ',', '.') }}</span>
+                    </div>
+                    <div class="flex justify-between mb-2 items-center">
+                        <span class="text-gray-300">Subtotal:</span>
+                        <span id="subtotal" class="text-gray-300">Rp
+                            {{ number_format($sumTotalPrice - $sumDiskon, 2, ',', '.') }}</span>
+                    </div>
+                    <div class="flex justify-between mb-2 items-center">
+                        <span class="text-gray-300">PPN:</span>
+                        <span id="subtotal" class="text-gray-300">Rp
+                            {{ number_format($jobOrder->ppn_amount, 2, ',', '.') }}</span>
                     </div>
                     <div class="flex justify-between text-lg font-medium">
                         <span class="text-gray-300">Total:</span>
                         <span id="total" class="text-blue-400">Rp
-                            {{ number_format($jobOrder->total, 2, ',', '.') }}</span>
+                            {{ number_format(($sumTotalPrice - $sumDiskon) + $jobOrder->ppn_amount, 2, ',', '.') }}</span>
                     </div>
                 </div>
             </div>

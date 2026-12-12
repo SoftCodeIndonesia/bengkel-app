@@ -120,6 +120,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/reminders', [ReminderController::class, 'index'])->name('reminders.index');
         Route::post('/reminders/send', [ReminderController::class, 'send'])->name('reminders.send');
         Route::get('job-orders/print/{id}', [JobOrderController::class, 'print'])->name('job-orders.print');
+        Route::get('job-orders/internal/{jobOrder}', [JobOrderController::class, 'showInternal'])->name('job-orders.showInternal');
+        Route::get('job-orders/report', [JobOrderController::class, 'report'])->name('job-orders.report');
+        Route::get('/job-orders/summary', [JobOrderController::class, 'getSummary'])->name('job-orders.summary');
         Route::resource('job-orders', JobOrderController::class);
 
         Route::get('/job-orders/delete/{id}/{joID}', [JobOrderController::class, 'deleteProduct'])->name('job-orders.deleteProduct');
