@@ -46,6 +46,16 @@
         td {
             border: 1px solid rgb(187, 187, 187);
         }
+
+        @media print {
+            .print-signature {
+                position: static;
+                width: 100%;
+                margin-top: 25mm;
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+        }
     </style>
 </head>
 
@@ -117,7 +127,7 @@
         </main>
 
         @if ($data['type'] != 'STOK OPNAME')
-            <footer class="fixed bottom-0 left-0 right-0">
+            <footer class="{{ in_array($data['type'] ?? '', ['INVOICE', 'WORK ORDER']) ? 'print-signature' : 'fixed bottom-0 left-0 right-0' }}">
                 <div class="w-1/3 ml-auto text-center">
                     <p class="mb-4">
                         {{ $data['type'] == 'WORK ORDER' || $data['type'] == 'ESTIMASI' ? 'Pemilik' : 'Hormat Kami,' }}
