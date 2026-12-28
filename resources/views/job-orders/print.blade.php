@@ -180,7 +180,7 @@
                                     <td class="px-4">Jasa</td>
                                     <td class="px-4 text-right">{{ $item->quantity }}
                                     </td>
-                                    <td class="px-4 text-right">{{$unit_price}}</td>
+                                    <td class="px-4 text-right"></td>
                                     <td class="px-2 text-right">
                                         {{ number_format($diskon, 0, ',', '.') }}</td>
                                     <td class="px-4 py-3 text-right">
