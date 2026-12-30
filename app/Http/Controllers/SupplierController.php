@@ -25,6 +25,7 @@ class SupplierController extends Controller
             'phone' => 'required|string|max:20',
             'email' => 'nullable|email|max:255',
             'address' => 'required|string',
+            'type' => 'required|in:sparepart,sublet,both',
         ]);
 
         if ($validator->fails()) {
@@ -45,6 +46,7 @@ class SupplierController extends Controller
             'phone' => 'nullable|string|max:20',
             'email' => 'nullable|email|max:255',
             'address' => 'nullable|string',
+            'type' => 'nullable|in:sparepart,sublet,both',
         ]);
 
         if ($validator->fails()) {
@@ -55,7 +57,10 @@ class SupplierController extends Controller
             ]);
         }
 
-        $data = Supplier::create($validator->validated());
+        $payload = $validator->validated();
+        $payload['type'] = $payload['type'] ?? Supplier::TYPE_SPAREPART;
+
+        $data = Supplier::create($payload);
 
         return response()->json([
             'success' => true,
@@ -75,6 +80,7 @@ class SupplierController extends Controller
             'phone' => 'required|string|max:20',
             'email' => 'nullable|email|max:255',
             'address' => 'required|string',
+            'type' => 'required|in:sparepart,sublet,both',
         ]);
 
         if ($validator->fails()) {
@@ -99,12 +105,32 @@ class SupplierController extends Controller
         ]);
     }
 
-    public function data()
+    public function data(Request $request)
     {
         $suppliers = Supplier::query();
 
+        if ($request->filled('type')) {
+            match ($request->input('type')) {
+                Supplier::TYPE_SPAREPART => $suppliers->sparepart(),
+                Supplier::TYPE_SUBLET => $suppliers->sublet(),
+                Supplier::TYPE_BOTH => $suppliers->where('type', Supplier::TYPE_BOTH),
+                default => null,
+            };
+        }
+
         return datatables()->of($suppliers)
             ->addIndexColumn()
+            ->addColumn('type_badge', function ($supplier) {
+                $badges = [
+                    Supplier::TYPE_SPAREPART => ['label' => 'Sparepart', 'class' => 'bg-blue-600 text-white'],
+                    Supplier::TYPE_SUBLET => ['label' => 'Vendor Sublet', 'class' => 'bg-purple-600 text-white'],
+                    Supplier::TYPE_BOTH => ['label' => 'Keduanya', 'class' => 'bg-green-600 text-white'],
+                ];
+                $type = $supplier->type ?: Supplier::TYPE_SPAREPART;
+                $badge = $badges[$type] ?? ['label' => ucfirst($type), 'class' => 'bg-gray-600 text-white'];
+
+                return '<span class="px-2 py-1 text-xs font-semibold rounded-full ' . $badge['class'] . '">' . $badge['label'] . '</span>';
+            })
             ->addColumn('action', function ($supplier) {
                 return '
                     <div class="flex justify-end space-x-2">
@@ -123,16 +149,29 @@ class SupplierController extends Controller
                     </div>
                 ';
             })
-            ->rawColumns(['action'])
+            ->rawColumns(['type_badge', 'action'])
             ->toJson();
     }
 
     public function search(Request $request)
     {
         $query = $request->input('q');
+        $suppliersQuery = Supplier::query();
 
-        $suppliers = Supplier::where('name', 'like', '%' . $query . '%')
-            ->orWhere('phone', 'like', '%' . $query . '%')
+        if ($request->filled('type')) {
+            match ($request->input('type')) {
+                Supplier::TYPE_SPAREPART => $suppliersQuery->sparepart(),
+                Supplier::TYPE_SUBLET => $suppliersQuery->sublet(),
+                Supplier::TYPE_BOTH => $suppliersQuery->where('type', Supplier::TYPE_BOTH),
+                default => null,
+            };
+        }
+
+        $suppliers = $suppliersQuery
+            ->where(function ($q) use ($query) {
+                $q->where('name', 'like', '%' . $query . '%')
+                    ->orWhere('phone', 'like', '%' . $query . '%');
+            })
             ->limit(10)
             ->get()
             ->map(function ($supplier) {
@@ -140,7 +179,8 @@ class SupplierController extends Controller
                     'id' => $supplier->id,
                     'text' => $supplier->name . ' - (' . $supplier->phone . ') - ' . $supplier->address,
                     'phone' => $supplier->phone,
-                    'address' => $supplier->address
+                    'address' => $supplier->address,
+                    'type' => $supplier->type,
                 ];
             });
 

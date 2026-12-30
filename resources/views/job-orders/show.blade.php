@@ -322,6 +322,77 @@
             </div>
 
             <div class="bg-gray-700 p-4 rounded-lg border border-gray-600 mb-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-medium text-white">Jasa Sublet (Internal)</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    @if ($jobOrder->sublets->count() > 0)
+                        <table class="w-full text-sm text-left text-gray-300">
+                            <thead class="text-xs uppercase bg-gray-600 text-gray-300">
+                                <tr>
+                                    <th class="px-4 py-3">Vendor</th>
+                                    <th class="px-4 py-3">Jasa Sublet</th>
+                                    <th class="px-4 py-3 text-right">Qty</th>
+                                    <th class="px-4 py-3 text-right">Modal Vendor</th>
+                                    <th class="px-4 py-3 text-right">Markup</th>
+                                    <th class="px-4 py-3 text-right">Harga Jual</th>
+                                    <th class="px-4 py-3 text-right">Profit</th>
+                                    <th class="px-4 py-3">Status</th>
+                                    <th class="px-4 py-3">Tagihan</th>
+                                    @if ($isEditable)
+                                        <th class="px-4 py-3 text-right">Aksi</th>
+                                    @endif
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($jobOrder->sublets as $sublet)
+                                    @php $isBilled = $sublet->isBilled(); @endphp
+                                    <tr class="border-b border-gray-600">
+                                        <td class="px-4 py-3">{{ $sublet->supplier->name ?? '-' }}</td>
+                                        <td class="px-4 py-3">
+                                            {{ $sublet->service_name }}
+                                            @if ($sublet->description)
+                                                <div class="text-xs text-gray-400">{{ $sublet->description }}</div>
+                                            @endif
+                                        </td>
+                                        <td class="px-4 py-3 text-right">{{ $sublet->quantity }}</td>
+                                        <td class="px-4 py-3 text-right">Rp {{ number_format($sublet->vendor_total, 0, ',', '.') }}</td>
+                                        <td class="px-4 py-3 text-right">
+                                            {{ $sublet->markup_type === 'percentage' ? rtrim(rtrim($sublet->markup_value, '0'), '.') . '%' : 'Rp ' . number_format($sublet->markup_value, 0, ',', '.') }}
+                                        </td>
+                                        <td class="px-4 py-3 text-right font-medium text-white">Rp {{ number_format($sublet->selling_price, 0, ',', '.') }}</td>
+                                        <td class="px-4 py-3 text-right text-green-400">Rp {{ number_format($sublet->profit, 0, ',', '.') }}</td>
+                                        <td class="px-4 py-3">{{ ucfirst(str_replace('_', ' ', $sublet->status)) }}</td>
+                                        <td class="px-4 py-3">
+                                            @if ($isBilled)
+                                                <span class="px-2 py-1 text-xs rounded-full bg-green-600 text-white">Sudah Ditagihkan</span>
+                                            @else
+                                                <span class="px-2 py-1 text-xs rounded-full bg-gray-500 text-white">Belum Ditagihkan</span>
+                                            @endif
+                                        </td>
+                                        @if ($isEditable)
+                                            <td class="px-4 py-3 text-right">
+                                                @if (!$isBilled)
+                                                    <form action="{{ route('job-order-sublets.destroy', $sublet->id) }}" method="POST"
+                                                        onsubmit="return confirm('Hapus jasa sublet ini?')">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit" class="text-red-400 hover:text-red-300 text-xs">Hapus</button>
+                                                    </form>
+                                                @endif
+                                            </td>
+                                        @endif
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    @else
+                        <p class="text-gray-400">Tidak ada jasa sublet pada Work Order ini.</p>
+                    @endif
+                </div>
+            </div>
+
+            <div class="bg-gray-700 p-4 rounded-lg border border-gray-600 mb-6">
                 <h3 class="text-lg font-medium text-white mb-4">Rincian Biaya</h3>
                 <div class="overflow-x-auto">
                     <div class="flex justify-between mb-2 items-center">

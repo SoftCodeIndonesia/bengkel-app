@@ -155,7 +155,7 @@ Route::get('/invoice-references/{tipe}/{id}', function (Request $request) {
     if ($tipe === 'sales') {
         $reference = Sales::with('items.product', 'customer')->findOrFail($id);
     } else {
-        $reference = JobOrder::with('orderItems.product', 'customerVehicle.customer', 'customerVehicle.vehicle')->findOrFail($id);
+        $reference = JobOrder::with('orderItems.product', 'sublets.supplier', 'customerVehicle.customer', 'customerVehicle.vehicle')->findOrFail($id);
     }
 
     return response()->json($reference);
@@ -181,7 +181,7 @@ Route::get('/invoice-reference/search', function (Request $request) {
 
         return response()->json($customers);
     } else if ($tipe == 'services') {
-        $jobOrders = JobOrder::with(['orderItems', 'orderItems.product', 'customerVehicle', 'customerVehicle.customer', 'customerVehicle.vehicle'])->whereHas('customerVehicle.customer',  function ($query) use ($search) {
+        $jobOrders = JobOrder::with(['orderItems', 'orderItems.product', 'sublets.supplier', 'customerVehicle', 'customerVehicle.customer', 'customerVehicle.vehicle'])->whereHas('customerVehicle.customer',  function ($query) use ($search) {
             return $query->where('name', 'like', "%$search%");
         })->orWhere('unique_id', 'like', "%$search%")
             ->limit(10)

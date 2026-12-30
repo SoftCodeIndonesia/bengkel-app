@@ -51,12 +51,24 @@
                 </div>
             @endif
 
+            <div class="mb-4 flex flex-col sm:flex-row sm:items-center gap-3">
+                <label for="filter-type" class="text-sm text-gray-300">Filter Tipe:</label>
+                <select id="filter-type"
+                    class="bg-gray-700 border border-gray-600 text-white rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    <option value="">Semua Tipe</option>
+                    <option value="sparepart">Sparepart</option>
+                    <option value="sublet">Vendor Sublet</option>
+                    <option value="both">Keduanya</option>
+                </select>
+            </div>
+
             <div class="relative overflow-x-auto">
                 <table class="w-full text-sm text-left rtl:text-right text-gray-400" id="datatables-index">
                     <thead class=" uppercase bg-gray-700 text-gray-400">
                         <tr>
                             <th class="p-3 text-sm font-semibold">No</th>
                             <th class="p-3 text-sm font-semibold">Nama</th>
+                            <th class="p-3 text-sm font-semibold">Tipe</th>
                             <th class="p-3 text-sm font-semibold">Telepon</th>
                             <th class="p-3 text-sm font-semibold">Email</th>
                             <th class="p-3 text-sm font-semibold">Alamat</th>
@@ -78,7 +90,12 @@
             const table = $('#datatables-index').DataTable({
                 processing: true,
                 serverSide: true,
-                ajax: "{{ route('suppliers.data') }}",
+                ajax: {
+                    url: "{{ route('suppliers.data') }}",
+                    data: function(d) {
+                        d.type = $('#filter-type').val();
+                    }
+                },
                 columns: [{
                         data: 'DT_RowIndex',
                         name: 'DT_RowIndex',
@@ -88,6 +105,12 @@
                     {
                         data: 'name',
                         name: 'name'
+                    },
+                    {
+                        data: 'type_badge',
+                        name: 'type',
+                        orderable: false,
+                        searchable: false
                     },
                     {
                         data: 'phone',
@@ -144,6 +167,10 @@
                         }
                     });
                 }
+            });
+
+            $('#filter-type').on('change', function() {
+                table.draw();
             });
 
             $(document).on('click', '.delete-btn', function() {

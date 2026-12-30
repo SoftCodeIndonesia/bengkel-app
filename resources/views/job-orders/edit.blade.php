@@ -544,6 +544,118 @@
 
 
 
+                <!-- Sublet Section -->
+                <div class="mb-6">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="section-title text-white">Jasa Sublet (Dialihkan ke Vendor)</h3>
+                        <button type="button" id="add-sublet"
+                            class="text-purple-400 hover:text-purple-300 flex items-center">
+                            <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                            </svg>
+                            Tambah Jasa Sublet
+                        </button>
+                    </div>
+
+                    <div class="relative overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-600 bg-gray-700 text-white text-sm" id="sublet-table">
+                            <thead class="uppercase bg-gray-700 text-gray-400">
+                                <tr>
+                                    <th class="p-2 text-left">Vendor Sublet</th>
+                                    <th class="p-2 text-left">Nama Jasa</th>
+                                    <th class="p-2">Qty</th>
+                                    <th class="p-2 text-right">Modal Vendor</th>
+                                    <th class="p-2">Jenis Markup</th>
+                                    <th class="p-2">Nilai Markup</th>
+                                    <th class="p-2 text-right">Harga Jual</th>
+                                    <th class="p-2 text-right">Profit</th>
+                                    <th class="p-2">Status</th>
+                                    <th class="p-2">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="sublet-items-container">
+                                @foreach ($jobOrder->sublets as $subIndex => $sublet)
+                                    @php $isBilled = $sublet->isBilled(); @endphp
+                                    <tr class="border-b border-gray-600 sublet-row" data-status="{{ $sublet->status }}">
+                                        <td class="p-2" width="180px">
+                                            <input type="hidden" class="sublet-id-input" name="sublets[{{ $subIndex }}][id]" value="{{ $sublet->id }}">
+                                            @if ($isBilled)
+                                                <input type="hidden" name="sublets[{{ $subIndex }}][supplier_id]" value="{{ $sublet->supplier_id }}">
+                                            @endif
+                                            <select {{ $isBilled ? 'disabled' : '' }} name="{{ $isBilled ? '' : "sublets[{$subIndex}][supplier_id]" }}" required
+                                                class="w-full bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2">
+                                                @foreach ($subletVendors as $vendor)
+                                                    <option value="{{ $vendor->id }}" {{ (int) $sublet->supplier_id === (int) $vendor->id ? 'selected' : '' }}>
+                                                        {{ $vendor->name }}
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                        </td>
+                                        <td class="p-2" width="180px">
+                                            <input type="text" name="sublets[{{ $subIndex }}][service_name]" value="{{ $sublet->service_name }}" required
+                                                class="w-full bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2">
+                                        </td>
+                                        <td class="p-2" width="80px">
+                                            @if ($isBilled)
+                                                <input type="hidden" class="sublet-qty" name="sublets[{{ $subIndex }}][quantity]" value="{{ $sublet->quantity }}">
+                                                <span class="text-gray-300">{{ $sublet->quantity }}</span>
+                                            @else
+                                                <input type="number" step="0.01" min="0.01" name="sublets[{{ $subIndex }}][quantity]" value="{{ $sublet->quantity }}" required
+                                                    class="sublet-qty w-full bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2">
+                                            @endif
+                                        </td>
+                                        <td class="p-2" width="130px">
+                                            @if ($isBilled)
+                                                <input type="hidden" class="sublet-cost" name="sublets[{{ $subIndex }}][vendor_cost]" value="{{ $sublet->vendor_cost }}">
+                                                <span class="text-gray-300">Rp {{ number_format($sublet->vendor_cost, 0, ',', '.') }}</span>
+                                            @else
+                                                <input type="number" step="0.01" min="0" name="sublets[{{ $subIndex }}][vendor_cost]" value="{{ $sublet->vendor_cost }}" required
+                                                    class="sublet-cost w-full bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2 text-right">
+                                            @endif
+                                        </td>
+                                        <td class="p-2" width="100px">
+                                            <select name="sublets[{{ $subIndex }}][markup_type]" class="sublet-markup-type w-full bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2">
+                                                <option value="nominal" {{ $sublet->markup_type === 'nominal' ? 'selected' : '' }}>Rp</option>
+                                                <option value="percentage" {{ $sublet->markup_type === 'percentage' ? 'selected' : '' }}>%</option>
+                                            </select>
+                                        </td>
+                                        <td class="p-2" width="120px">
+                                            <input type="number" step="0.01" min="0" name="sublets[{{ $subIndex }}][markup_value]" value="{{ $sublet->markup_value }}" required
+                                                class="sublet-markup-value w-full bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2 text-right">
+                                        </td>
+                                        <td class="p-2 text-right">
+                                            <span class="sublet-selling text-gray-200" data-value="{{ $sublet->status === 'cancelled' ? 0 : $sublet->selling_price }}">
+                                                Rp {{ number_format($sublet->selling_price, 0, ',', '.') }}
+                                            </span>
+                                        </td>
+                                        <td class="p-2 text-right">
+                                            <span class="sublet-profit text-green-400">Rp {{ number_format($sublet->profit, 0, ',', '.') }}</span>
+                                        </td>
+                                        <td class="p-2" width="120px">
+                                            <select name="sublets[{{ $subIndex }}][status]" class="sublet-status w-full bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2">
+                                                <option value="pending" {{ $sublet->status === 'pending' ? 'selected' : '' }}>Pending</option>
+                                                <option value="in_progress" {{ $sublet->status === 'in_progress' ? 'selected' : '' }}>Proses</option>
+                                                <option value="completed" {{ $sublet->status === 'completed' ? 'selected' : '' }}>Selesai</option>
+                                                @if (!$isBilled)
+                                                    <option value="cancelled" {{ $sublet->status === 'cancelled' ? 'selected' : '' }}>Batal</option>
+                                                @endif
+                                            </select>
+                                        </td>
+                                        <td class="p-2 text-center">
+                                            @if ($isBilled)
+                                                <span class="px-2 py-1 text-xs rounded bg-yellow-700 text-yellow-100 whitespace-nowrap">Sudah Ditagihkan</span>
+                                            @else
+                                                <button type="button" class="remove-sublet text-red-500 hover:text-red-400">Hapus</button>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
                 <div class="mb-6">
                     <label for="notes" class="block text-sm font-medium text-gray-300">
                         Catatan
@@ -568,6 +680,12 @@
                             <div class="flex justify-between mb-2">
                                 <span class="text-gray-300">Total Jasa:</span>
                                 <input type="text" name="total_jasa" id="total-jasa" value="Rp 0"
+                                    class="bg-gray-700 border-none text-end text-white rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                                    readonly>
+                            </div>
+                            <div class="flex justify-between mb-2">
+                                <span class="text-gray-300">Total Sublet:</span>
+                                <input type="text" name="total_sublet" id="total-sublet" value="Rp {{ number_format($total_sublet ?? 0, 0, ',', '.') }}"
                                     class="bg-gray-700 border-none text-end text-white rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
                                     readonly>
                             </div>
@@ -1009,10 +1127,105 @@
                 });
             });
 
+            const subletVendors = @json($subletVendors ?? []);
+            let subletCounter = {{ $jobOrder->sublets->count() }};
+
+            function buildVendorOptions() {
+                return ['<option value="">Pilih Vendor...</option>']
+                    .concat(subletVendors.map(v => `<option value="${v.id}">${String(v.name).replace(/</g, '&lt;')}</option>`))
+                    .join('');
+            }
+
+            function bindSubletRow(row) {
+                const recalc = () => {
+                    const qty = parseFloat(row.querySelector('.sublet-qty').value) || 0;
+                    const cost = parseFloat(row.querySelector('.sublet-cost').value) || 0;
+                    const type = row.querySelector('.sublet-markup-type').value;
+                    const val = parseFloat(row.querySelector('.sublet-markup-value').value) || 0;
+                    const statusEl = row.querySelector('.sublet-status');
+                    const isCancelled = statusEl && statusEl.value === 'cancelled';
+                    const vendorTotal = qty * cost;
+                    const markup = type === 'percentage' ? vendorTotal * (val / 100) : val;
+                    const selling = vendorTotal + markup;
+                    const profit = selling - vendorTotal;
+                    row.querySelector('.sublet-selling').textContent = 'Rp ' + formatNumber(selling);
+                    row.querySelector('.sublet-selling').dataset.value = isCancelled ? 0 : selling;
+                    row.querySelector('.sublet-profit').textContent = 'Rp ' + formatNumber(profit);
+                    calculateTotal();
+                };
+                row.querySelectorAll('.sublet-qty, .sublet-cost, .sublet-markup-type, .sublet-markup-value, .sublet-status').forEach(el => {
+                    el.addEventListener('input', recalc);
+                    el.addEventListener('change', recalc);
+                });
+                const rm = row.querySelector('.remove-sublet');
+                if (rm) {
+                    rm.addEventListener('click', () => {
+                        const idInput = row.querySelector('.sublet-id-input');
+                        if (idInput && idInput.value && !idInput.value.startsWith('delete_')) {
+                            idInput.value = 'delete_' + idInput.value;
+                            row.style.display = 'none';
+                        } else {
+                            row.remove();
+                        }
+                        calculateTotal();
+                    });
+                }
+                recalc();
+            }
+
+            document.querySelectorAll('.sublet-row').forEach(bindSubletRow);
+
+            const addSubletBtn = document.getElementById('add-sublet');
+            if (addSubletBtn) {
+                addSubletBtn.addEventListener('click', function() {
+                    const tr = document.createElement('tr');
+                    tr.className = 'border-b border-gray-600 sublet-row';
+                    tr.innerHTML = `
+                        <td class="p-2" width="180px">
+                            <select name="sublets[${subletCounter}][supplier_id]" required class="w-full bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2">${buildVendorOptions()}</select>
+                        </td>
+                        <td class="p-2" width="180px">
+                            <input type="text" name="sublets[${subletCounter}][service_name]" required placeholder="Nama jasa" class="w-full bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2">
+                        </td>
+                        <td class="p-2" width="80px">
+                            <input type="number" step="0.01" min="0.01" name="sublets[${subletCounter}][quantity]" value="1" required class="sublet-qty w-full bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2">
+                        </td>
+                        <td class="p-2" width="130px">
+                            <input type="number" step="0.01" min="0" name="sublets[${subletCounter}][vendor_cost]" value="0" required class="sublet-cost w-full bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2 text-right">
+                        </td>
+                        <td class="p-2" width="100px">
+                            <select name="sublets[${subletCounter}][markup_type]" class="sublet-markup-type w-full bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2">
+                                <option value="nominal">Rp</option>
+                                <option value="percentage">%</option>
+                            </select>
+                        </td>
+                        <td class="p-2" width="120px">
+                            <input type="number" step="0.01" min="0" name="sublets[${subletCounter}][markup_value]" value="0" required class="sublet-markup-value w-full bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2 text-right">
+                        </td>
+                        <td class="p-2 text-right"><span class="sublet-selling text-gray-200" data-value="0">Rp 0</span></td>
+                        <td class="p-2 text-right"><span class="sublet-profit text-green-400">Rp 0</span></td>
+                        <td class="p-2" width="120px">
+                            <select name="sublets[${subletCounter}][status]" class="sublet-status w-full bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2">
+                                <option value="pending">Pending</option>
+                                <option value="in_progress">Proses</option>
+                                <option value="completed">Selesai</option>
+                            </select>
+                        </td>
+                        <td class="p-2 text-center">
+                            <button type="button" class="remove-sublet text-red-500 hover:text-red-400">Hapus</button>
+                        </td>
+                    `;
+                    document.getElementById('sublet-items-container').appendChild(tr);
+                    subletCounter++;
+                    bindSubletRow(tr);
+                });
+            }
+
             // Calculate total
             function calculateTotal() {
                 let totalSparepart = 0;
                 let totalJasa = 0;
+                let totalSublet = 0;
                 let totalDiskonItem = 0;
                 let subtotal = 0;
 
@@ -1039,13 +1252,25 @@
                     }
                 });
 
+                document.querySelectorAll('.sublet-row').forEach(row => {
+                    if (row.style.display !== 'none') {
+                        const val = parseFloat(row.querySelector('.sublet-selling')?.dataset.value || 0) || 0;
+                        totalSublet += val;
+                    }
+                });
+
+                const grandTotal = subtotal + totalSublet;
+
                 document.getElementById('total-sparepart').value = 'Rp ' + formatNumber(totalSparepart);
                 document.getElementById('total-jasa').value = 'Rp ' + formatNumber(totalJasa);
+                if (document.getElementById('total-sublet')) {
+                    document.getElementById('total-sublet').value = 'Rp ' + formatNumber(totalSublet);
+                }
                 document.getElementById('total-diskon-item').value = 'Rp ' + formatNumber(totalDiskonItem);
-                document.getElementById('total').value = 'Rp ' + formatNumber(subtotal);
+                document.getElementById('total').value = 'Rp ' + formatNumber(grandTotal);
 
                 // Update hidden inputs
-                document.querySelector('input[name="total"]').value = formatNumber(subtotal);
+                document.querySelector('input[name="total"]').value = formatNumber(grandTotal);
                 document.querySelector('input[name="total_sparepart"]').value = formatNumber(totalSparepart);
                 document.querySelector('input[name="total_jasa"]').value = formatNumber(totalJasa);
                 document.querySelector('input[name="total_diskon_item"]').value = formatNumber(totalDiskonItem);

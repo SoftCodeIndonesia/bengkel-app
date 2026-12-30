@@ -33,14 +33,29 @@
                     </div>
                 </div>
 
-                <div class="mb-6">
-                    <label for="email" class="block text-gray-300 mb-2">Email</label>
-                    <input type="email" name="email" id="email"
-                        class="w-full bg-gray-700 text-gray-400 dark:placeholder-gray-400  border-gray-600 rounded-md px-3 py-2 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                        value="{{ old('email') }}" placeholder="Masukan email supplier">
-                    @error('email')
-                        <p class="mt-1 text-sm text-red-500">{{ $message }}</p>
-                    @enderror
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                    <div>
+                        <label for="type" class="block text-gray-300 mb-2">Tipe Supplier / Vendor</label>
+                        <select name="type" id="type" required
+                            class="w-full bg-gray-700 text-white border border-gray-600 rounded-md px-3 py-2 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                            <option value="sparepart" {{ old('type', 'sparepart') === 'sparepart' ? 'selected' : '' }}>Sparepart</option>
+                            <option value="sublet" {{ old('type') === 'sublet' ? 'selected' : '' }}>Vendor Sublet</option>
+                            <option value="both" {{ old('type') === 'both' ? 'selected' : '' }}>Keduanya (Sparepart &amp; Sublet)</option>
+                        </select>
+                        @error('type')
+                            <p class="mt-1 text-sm text-red-500">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="email" class="block text-gray-300 mb-2">Email</label>
+                        <input type="email" name="email" id="email"
+                            class="w-full bg-gray-700 text-gray-400 dark:placeholder-gray-400  border-gray-600 rounded-md px-3 py-2 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                            value="{{ old('email') }}" placeholder="Masukan email supplier">
+                        @error('email')
+                            <p class="mt-1 text-sm text-red-500">{{ $message }}</p>
+                        @enderror
+                    </div>
                 </div>
 
                 <div class="mb-6">

@@ -18,6 +18,7 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\FollowUpController;
 use App\Http\Controllers\JobOrderController;
+use App\Http\Controllers\JobOrderSubletController;
 use App\Http\Controllers\MovementController;
 use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\SupplierController;
@@ -133,6 +134,13 @@ Route::middleware('auth')->group(function () {
         Route::delete('/job-orders/{jobOrder}/delete-items', [JobOrderController::class, 'deleteItems'])->name('job-orders.delete-items');
         Route::delete('/job-orders/{id}/delete-breakdowns', [JobOrderController::class, 'deleteBreakdowns'])
             ->name('job-orders.delete-breakdowns');
+
+        Route::post('/job-orders/{jobOrder}/sublets', [JobOrderSubletController::class, 'store'])
+            ->name('job-orders.sublets.store');
+        Route::put('/job-order-sublets/{sublet}', [JobOrderSubletController::class, 'update'])
+            ->name('job-order-sublets.update');
+        Route::delete('/job-order-sublets/{sublet}', [JobOrderSubletController::class, 'destroy'])
+            ->name('job-order-sublets.destroy');
 
         Route::resource('breakdowns', BreakdownController::class)->except(['index', 'create', 'show']);
         Route::get('/job-orders/{job_order}/breakdowns/create', [BreakdownController::class, 'create'])

@@ -275,6 +275,64 @@ class WorkshopBugFixesTest extends TestCase
             $table->timestamps();
             $table->softDeletes();
         });
+
+        Schema::create('suppliers', function (Blueprint $table) {
+            $table->id();
+            $table->string('name');
+            $table->string('phone');
+            $table->string('email')->nullable();
+            $table->text('address');
+            $table->string('type', 20)->default('sparepart');
+            $table->timestamps();
+        });
+
+        Schema::create('job_order_sublets', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('job_order_id');
+            $table->unsignedBigInteger('supplier_id');
+            $table->string('service_name');
+            $table->text('description')->nullable();
+            $table->decimal('quantity', 10, 2)->default(1);
+            $table->decimal('vendor_cost', 15, 2)->default(0);
+            $table->decimal('vendor_total', 15, 2)->default(0);
+            $table->string('markup_type', 20)->default('nominal');
+            $table->decimal('markup_value', 15, 2)->default(0);
+            $table->decimal('selling_price', 15, 2)->default(0);
+            $table->decimal('profit', 15, 2)->default(0);
+            $table->string('status', 20)->default('pending');
+            $table->timestamps();
+            $table->softDeletes();
+        });
+
+        Schema::create('bills', function (Blueprint $table) {
+            $table->id();
+            $table->string('bill_number')->unique();
+            $table->string('source_type', 20);
+            $table->unsignedBigInteger('supplier_id');
+            $table->string('supplier_invoice_number')->nullable();
+            $table->date('bill_date');
+            $table->date('due_date')->nullable();
+            $table->string('payment_type', 20)->default('cash');
+            $table->decimal('total', 15, 2)->default(0);
+            $table->decimal('paid_amount', 15, 2)->default(0);
+            $table->string('status', 20)->default('unpaid');
+            $table->text('notes')->nullable();
+            $table->string('attachment')->nullable();
+            $table->string('original_filename')->nullable();
+            $table->unsignedBigInteger('created_by')->nullable();
+            $table->timestamps();
+            $table->softDeletes();
+        });
+
+        Schema::create('bill_items', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('bill_id');
+            $table->string('item_type', 20);
+            $table->unsignedBigInteger('item_id');
+            $table->string('description');
+            $table->decimal('amount', 15, 2)->default(0);
+            $table->timestamps();
+        });
     }
 
     private function makeJobOrder(string $status, string $serviceAt = '2026-10-15 09:30:00', ?string $notes = 'Servis Berkala'): JobOrder

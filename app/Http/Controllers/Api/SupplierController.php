@@ -14,6 +14,14 @@ class SupplierController extends Controller
         if ($request->ajax()) {
             $data = Supplier::select('*');
 
+            if ($request->filled('type')) {
+                match ($request->input('type')) {
+                    Supplier::TYPE_SPAREPART => $data->sparepart(),
+                    Supplier::TYPE_SUBLET => $data->sublet(),
+                    Supplier::TYPE_BOTH => $data->where('type', Supplier::TYPE_BOTH),
+                    default => null,
+                };
+            }
 
             return DataTables::of($data)
                 ->addIndexColumn()

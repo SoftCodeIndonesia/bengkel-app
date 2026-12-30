@@ -7,12 +7,17 @@ use App\Models\Product;
 use App\Models\Vehicle;
 use App\Models\Customer;
 use App\Models\JobOrder;
+use App\Models\JobOrderSublet;
 use App\Models\OrderItem;
 use App\Models\ReturnItem;
+use App\Models\Supplier;
 use App\Models\SupplyItem;
 use Illuminate\Http\Request;
 use App\Models\CustomerVehicle;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use App\Http\Controllers\Controller;
 use App\Models\ServicePackage;
 use App\Models\Supply;
@@ -113,10 +118,10 @@ class JobOrderController extends Controller
 
     public function create()
     {
-
         $packages = ServicePackage::all();
+        $subletVendors = Supplier::sublet()->orderBy('name')->get();
 
-        return view('job-orders.create', compact('packages'));
+        return view('job-orders.create', compact('packages', 'subletVendors'));
     }
 
     protected function validateRequest(Request $request)
@@ -124,10 +129,11 @@ class JobOrderController extends Controller
         $rules = [
             'service_at' => 'required|date',
             'package' => 'nullable',
-            'items' => 'required|array|min:1',
+            'items' => 'required_without:sublets|array',
             'items.*.product_id' => 'required',
             'items.*.quantity' => 'required|numeric',
             'items.*.diskon_value' => 'nullable|numeric|min:0',
+            'sublets' => 'nullable|array',
             'breakdowns' => 'nullable|array',
             'breakdowns.*.name' => 'required|string|max:255',
             'diskon_unit' => 'nullable|in:percentage,nominal',
@@ -206,7 +212,7 @@ class JobOrderController extends Controller
             ]);
 
             // Simpan items
-            foreach ($request->items as $item) {
+            foreach ($request->items ?? [] as $item) {
                 $data_item = json_decode($item['product_id']);
 
 
@@ -281,6 +287,9 @@ class JobOrderController extends Controller
                     ]);
                 }
             }
+
+            $this->syncSublets($jobOrder, $request->input('sublets', []));
+            $jobOrder->recalculateTotals();
         });
         return redirect()->route('job-orders.index')->with('success', 'Job Order berhasil dibuat');
     }
@@ -291,10 +300,10 @@ class JobOrderController extends Controller
             'customerVehicle.customer',
             'customerVehicle.vehicle',
             'orderItems.product',
+            'sublets.supplier',
+            'sublets.activeBillItem.bill',
             'breakdowns',
             'invoice',
-            'orderItems',
-            'orderItems.product'
         ]);
 
         // dd($jobOrder->statuses());
@@ -306,7 +315,7 @@ class JobOrderController extends Controller
     {
 
 
-        $jobOrder = JobOrder::with('orderItems', 'orderItems.product', 'invoice', 'breakdowns', 'orderItems.product', 'customerVehicle', 'customerVehicle.customer', 'customerVehicle.vehicle')->find($id);
+        $jobOrder = JobOrder::with('orderItems', 'orderItems.product', 'sublets', 'invoice', 'breakdowns', 'customerVehicle', 'customerVehicle.customer', 'customerVehicle.vehicle')->find($id);
 
         $data['unique_id'] = $jobOrder->unique_id;
         $data['type'] = 'WORK ORDER';
@@ -322,9 +331,10 @@ class JobOrderController extends Controller
                 ->with('error', 'Work Order yang sudah selesai atau dibatalkan tidak dapat diedit.');
         }
 
-        $jobOrder->load(['orderItems.product', 'breakdowns', 'customerVehicle', 'customerVehicle.customer', 'customerVehicle.vehicle']);
+        $jobOrder->load(['orderItems.product', 'sublets.supplier', 'sublets.activeBillItem.bill', 'breakdowns', 'customerVehicle', 'customerVehicle.customer', 'customerVehicle.vehicle']);
         $customerVehicles = CustomerVehicle::with(['customer', 'vehicle'])->get();
         $products = Product::all();
+        $subletVendors = Supplier::sublet()->orderBy('name')->get();
 
         // dd($jobOrder);
 
@@ -344,7 +354,9 @@ class JobOrderController extends Controller
             $total_diskon += $diskon_nominal;
         }
 
-        return view('job-orders.edit', compact('jobOrder', 'customerVehicles', 'products', 'total_sparepart', 'total_service', 'total_diskon'));
+        $total_sublet = $jobOrder->sublets->where('status', '!=', 'cancelled')->sum('selling_price');
+
+        return view('job-orders.edit', compact('jobOrder', 'customerVehicles', 'products', 'subletVendors', 'total_sparepart', 'total_service', 'total_sublet', 'total_diskon'));
     }
 
     public function update(Request $request, JobOrder $jobOrder)
@@ -397,7 +409,7 @@ class JobOrderController extends Controller
             // $jobOrder = JobOrder::find($jobOrder->id);
 
 
-            foreach ($request->items as $item) {
+            foreach ($request->items ?? [] as $item) {
                 if (str_starts_with($item['id'] ?? '', 'delete_')) {
                     // Delete marked items
                     $id = str_replace('delete_', '', $item['id']);
@@ -518,6 +530,12 @@ class JobOrderController extends Controller
                     }
                 }
             }
+
+            if ($request->has('sublets')) {
+                $this->syncSublets($jobOrder, $request->input('sublets', []));
+            }
+
+            $jobOrder->recalculateTotals();
         });
         return redirect()->route('job-orders.show', $jobOrder->id)->with('success', 'Job Order berhasil dibuat');
     }
@@ -579,6 +597,102 @@ class JobOrderController extends Controller
 
 
 
+
+    private function syncSublets(JobOrder $jobOrder, array $sublets): void
+    {
+        foreach ($sublets as $index => $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+
+            $rawId = (string) ($row['id'] ?? '');
+
+            if (str_starts_with($rawId, 'delete_')) {
+                $id = str_replace('delete_', '', $rawId);
+                $sublet = $jobOrder->sublets()->where('id', $id)->first();
+                if ($sublet) {
+                    if ($sublet->isBilled()) {
+                        throw ValidationException::withMessages([
+                            "sublets.{$index}" => "Jasa sublet \"{$sublet->service_name}\" sudah ditagihkan ke vendor dan tidak dapat dihapus.",
+                        ]);
+                    }
+                    $sublet->delete();
+                }
+                continue;
+            }
+
+            $validator = Validator::make($row, [
+                'supplier_id' => [
+                    'required',
+                    Rule::exists('suppliers', 'id')->whereIn('type', ['sublet', 'both']),
+                ],
+                'service_name' => 'required|string|max:255',
+                'description' => 'nullable|string',
+                'quantity' => 'required|numeric|gt:0',
+                'vendor_cost' => 'required|numeric|min:0',
+                'markup_type' => 'required|in:nominal,percentage',
+                'markup_value' => 'required|numeric|min:0',
+                'status' => 'nullable|in:pending,in_progress,completed,cancelled',
+            ], [
+                'supplier_id.exists' => 'Vendor sublet harus bertipe Vendor Sublet atau Keduanya.',
+            ]);
+
+            if ($validator->fails()) {
+                $errors = [];
+                foreach ($validator->errors()->messages() as $field => $messages) {
+                    $errors["sublets.{$index}.{$field}"] = $messages;
+                }
+                throw ValidationException::withMessages($errors);
+            }
+
+            $validated = $validator->validated();
+            $pricing = JobOrderSublet::calculatePricing(
+                (float) $validated['quantity'],
+                (float) $validated['vendor_cost'],
+                $validated['markup_type'],
+                (float) $validated['markup_value']
+            );
+
+            $payload = [
+                'supplier_id' => $validated['supplier_id'],
+                'service_name' => $validated['service_name'],
+                'description' => $validated['description'] ?? null,
+                'quantity' => $validated['quantity'],
+                'vendor_cost' => $validated['vendor_cost'],
+                'vendor_total' => $pricing['vendor_total'],
+                'markup_type' => $validated['markup_type'],
+                'markup_value' => $validated['markup_value'],
+                'selling_price' => $pricing['selling_price'],
+                'profit' => $pricing['profit'],
+                'status' => $validated['status'] ?? 'pending',
+            ];
+
+            if ($rawId === '') {
+                $jobOrder->sublets()->create($payload);
+                continue;
+            }
+
+            $sublet = $jobOrder->sublets()->where('id', $rawId)->first();
+            if (!$sublet) {
+                continue;
+            }
+
+            if ($sublet->isBilled()) {
+                $financialChanged = (int) $validated['supplier_id'] !== (int) $sublet->supplier_id
+                    || abs((float) $validated['quantity'] - (float) $sublet->quantity) > 0.001
+                    || abs((float) $validated['vendor_cost'] - (float) $sublet->vendor_cost) > 0.001
+                    || ($payload['status'] === 'cancelled' && $sublet->status !== 'cancelled');
+
+                if ($financialChanged) {
+                    throw ValidationException::withMessages([
+                        "sublets.{$index}" => "Jasa sublet \"{$sublet->service_name}\" sudah ditagihkan ke vendor; vendor, qty, harga modal, dan pembatalan tidak dapat diubah.",
+                    ]);
+                }
+            }
+
+            $sublet->update($payload);
+        }
+    }
 
     private function isLocked(JobOrder $jobOrder): bool
     {
