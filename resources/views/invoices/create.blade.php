@@ -119,21 +119,14 @@
 
                         </div>
                         <div class="flex-1">
-                            <label class="block text-gray-300 mb-2">Status Invoice</label>
-                            <select name="status"
-                                class="w-full bg-gray-700 border border-gray-600 rounded-md text-white px-3 py-2 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
-                                <option value="paid">Paid</option>
-                                <option value="unpaid">Unpaid
-                                </option>
-                            </select>
-                        </div>
-                        <div class="flex-1">
                             <label class="block text-gray-300 mb-2">Tanggal Invoice</label>
-                            <input type="date" value="date('Y-d-')" name="date"
+                            <input type="date" value="{{ old('date', date('Y-m-d')) }}" name="date" required
                                 class="w-full bg-gray-700 border border-gray-600 rounded-md text-white px-3 py-2 focus:outline-none focus:ring-blue-500 focus:border-blue-500" />
                         </div>
                     </div>
                 </div>
+
+                <x-payment-terms-builder :show-pay-now="true" total-input-selector="#total" />
 
                 <div class="mb-6">
                     <h3 class="text-lg font-medium text-white mb-4">Detail Transaksi</h3>
@@ -392,6 +385,8 @@
                             $('.reference-detail').append(layoutJO(reference));
                         }
 
+                        document.dispatchEvent(new Event('payment-terms:total-updated'));
+
                         // // tutup modal
                         // const modal = document.querySelector('#modal-reference');
                         // modalReference.classList.add('hidden');
@@ -619,6 +614,7 @@
                                 </thead>
                                 <tbody>
                                    ${layoutItemJO(jobOrder.order_items, 'jasa')}
+                                   ${layoutSubletJO(jobOrder.sublets || [])}
                                 </tbody>
 
                             </table>
@@ -682,6 +678,22 @@
                 return html;
             }
 
+
+            function layoutSubletJO(sublets) {
+                var html = '';
+                sublets.filter(s => s.status !== 'cancelled').forEach(s => {
+                    const qty = parseFloat(s.quantity) || 1;
+                    const unit = (parseFloat(s.selling_price) || 0) / qty;
+                    html += `<tr class="border-b border-gray-600">
+                        <td class="px-4 py-3">${s.service_name}</td>
+                        <td class="px-4 py-3">Jasa Sublet</td>
+                        <td class="px-4 py-3 text-right">${qty}</td>
+                        <td class="px-4 py-3 text-right">Rp ${formatNumber(unit)}</td>
+                        <td class="px-4 py-3 text-right">Rp ${formatNumber(s.selling_price)}</td>
+                    </tr>`;
+                });
+                return html;
+            }
 
             function formatNumber(num) {
                 return new Intl.NumberFormat('id-ID').format(num);

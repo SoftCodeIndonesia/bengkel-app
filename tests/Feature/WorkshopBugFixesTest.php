@@ -223,11 +223,55 @@ class WorkshopBugFixesTest extends TestCase
             $table->string('customer_name');
             $table->text('customer_address')->nullable();
             $table->string('status')->default('unpaid');
+            $table->string('payment_type', 20)->default('cash');
+            $table->date('due_date')->nullable();
+            $table->decimal('paid_amount', 15, 2)->default(0);
             $table->double('subtotal')->default(0);
             $table->string('diskon_unit')->nullable();
             $table->double('diskon_value')->nullable();
             $table->double('total')->default(0);
             $table->timestamp('date');
+            $table->timestamps();
+            $table->softDeletes();
+        });
+
+        Schema::create('expense_categories', function (Blueprint $table) {
+            $table->id();
+            $table->string('name');
+            $table->string('type')->default('operational');
+            $table->text('description')->nullable();
+            $table->timestamps();
+        });
+
+        Schema::create('payment_terms', function (Blueprint $table) {
+            $table->id();
+            $table->string('payable_type', 20);
+            $table->unsignedBigInteger('payable_id');
+            $table->unsignedSmallInteger('sequence')->default(1);
+            $table->string('name');
+            $table->decimal('amount', 15, 2)->default(0);
+            $table->decimal('paid_amount', 15, 2)->default(0);
+            $table->date('due_date')->nullable();
+            $table->string('status', 20)->default('unpaid');
+            $table->timestamps();
+        });
+
+        Schema::create('cash_transactions', function (Blueprint $table) {
+            $table->id();
+            $table->string('transaction_number')->unique();
+            $table->string('type', 10);
+            $table->date('transaction_date');
+            $table->string('payment_method', 20)->default('cash');
+            $table->decimal('amount', 15, 2)->default(0);
+            $table->string('reference_type', 20)->nullable();
+            $table->unsignedBigInteger('reference_id')->nullable();
+            $table->unsignedBigInteger('payment_term_id')->nullable();
+            $table->unsignedBigInteger('expense_category_id')->nullable();
+            $table->text('description')->nullable();
+            $table->string('attachment')->nullable();
+            $table->string('original_filename')->nullable();
+            $table->unsignedBigInteger('recorded_by')->nullable();
+            $table->string('legacy_source')->nullable()->unique();
             $table->timestamps();
             $table->softDeletes();
         });

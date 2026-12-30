@@ -2,6 +2,20 @@
 
 @section('title', 'Detail Invoice')
 @section('content')
+    @php
+        $paymentTypeLabels = [
+            'cash' => 'Cash',
+            'tempo' => 'Tempo',
+            'installment' => 'Bertahap',
+        ];
+        $statusClass = match ($invoice->status) {
+            'paid' => 'text-green-500',
+            'partial' => 'text-blue-400',
+            default => 'text-yellow-500',
+        };
+        $canModify = $invoice->status === 'unpaid' && !$invoice->hasPayments();
+        $ref = $reference ?? $invoice->reference;
+    @endphp
 
     <div class="bg-gray-800 shadow overflow-hidden border border-gray-600">
         <div class="p-4 flex justify-between items-center border-b border-gray-600">
@@ -10,18 +24,23 @@
                 <p class="text-gray-400 text-sm">
                     {{ $invoice->created_at->format('d M Y H:i') }} |
                     Status:
-                    <span class="{{ $invoice->status === 'paid' ? 'text-green-500' : 'text-yellow-500' }}">
+                    <span class="{{ $statusClass }}">
                         {{ strtoupper($invoice->status) }}
                     </span>
                 </p>
             </div>
             <div class="flex space-x-2">
-
-                @if ($invoice->status === 'unpaid')
-                    <button id="to-paid-button"
-                        class="ml-auto px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
-                        Tandai sebagai Lunas
-                    </button>
+                @if ($invoice->status !== 'paid' && Route::has('cash-transactions.create'))
+                    <a href="{{ route('cash-transactions.create', ['type' => 'in', 'invoice_id' => $invoice->id]) }}"
+                        class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
+                        Catat Cash IN
+                    </a>
+                @endif
+                @if ($canModify)
+                    <a href="{{ route('invoices.edit', $invoice->id) }}"
+                        class="text-white bg-yellow-600 hover:bg-yellow-700 px-4 py-2 rounded-lg flex items-center">
+                        Edit
+                    </a>
                 @endif
                 <a href="{{ route('invoice-print', $invoice->id) }}"
                     class="text-gray-300 bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg flex items-center border border-gray-600">
@@ -31,7 +50,7 @@
                     </svg>
                     Cetak
                 </a>
-                @if ($invoice->status !== 'paid')
+                @if ($canModify)
                     <form action="{{ route('invoices.destroy', $invoice->id) }}" method="POST"
                         onsubmit="return confirm('Hapus invoice ini?')">
                         @csrf
@@ -60,11 +79,11 @@
                         </div>
                         <div>
                             <span class="text-gray-400">Tanggal:</span>
-                            <span class="text-white ml-2">{{ $invoice->created_at->format('d M Y H:i') }}</span>
+                            <span class="text-white ml-2">{{ $invoice->date ? $invoice->date->format('d M Y') : $invoice->created_at->format('d M Y') }}</span>
                         </div>
                         <div>
                             <span class="text-gray-400">Referensi:</span>
-                            <span class="text-white ml-2">{{ $invoice->reference->unique_id ?? 'Tidak ada referensi' }}
+                            <span class="text-white ml-2">{{ $ref->unique_id ?? 'Tidak ada referensi' }}
                                 ({{ $invoice->tipe }})</span>
                         </div>
                     </div>
@@ -86,15 +105,99 @@
 
                 <div class="bg-gray-700 p-4 rounded-lg">
                     <h3 class="text-lg font-medium text-gray-300 mb-3">Status Pembayaran</h3>
-                    <div class="flex items-center">
-                        <span
-                            class="text-2xl font-bold {{ $invoice->status === 'paid' ? 'text-green-500' : 'text-yellow-500' }}">
+                    <div class="space-y-1 text-sm">
+                        <div class="text-2xl font-bold {{ $statusClass }}">
                             {{ strtoupper($invoice->status) }}
-                        </span>
-
+                        </div>
+                        <div>
+                            <span class="text-gray-400">Tipe Bayar:</span>
+                            <span class="text-white ml-2">{{ $paymentTypeLabels[$invoice->payment_type] ?? 'Cash' }}</span>
+                        </div>
+                        @if ($invoice->due_date)
+                            <div>
+                                <span class="text-gray-400">Jatuh Tempo:</span>
+                                <span class="text-white ml-2">{{ $invoice->due_date->format('d M Y') }}</span>
+                            </div>
+                        @endif
+                        <div>
+                            <span class="text-gray-400">Sudah Dibayar:</span>
+                            <span class="text-green-400 ml-2">Rp {{ number_format((float) $invoice->paid_amount, 0, ',', '.') }}</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-400">Sisa Tagihan:</span>
+                            <span class="text-yellow-400 ml-2">Rp {{ number_format($invoice->remaining_amount, 0, ',', '.') }}</span>
+                        </div>
                     </div>
                 </div>
             </div>
+
+            @if ($invoice->payment_type === 'installment' && $invoice->paymentTerms->count() > 0)
+                <div class="my-6">
+                    <h3 class="text-lg font-medium text-gray-300 mb-3">Jadwal Tahapan Pembayaran</h3>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full bg-gray-700 rounded-lg overflow-hidden text-sm">
+                            <thead class="bg-gray-600 text-gray-300">
+                                <tr>
+                                    <th class="py-2 px-4 text-left">Tahap</th>
+                                    <th class="py-2 px-4 text-left">Nama Pembayaran</th>
+                                    <th class="py-2 px-4 text-left">Jatuh Tempo</th>
+                                    <th class="py-2 px-4 text-right">Nominal</th>
+                                    <th class="py-2 px-4 text-right">Terbayar</th>
+                                    <th class="py-2 px-4 text-right">Sisa</th>
+                                    <th class="py-2 px-4 text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-600 text-white">
+                                @foreach ($invoice->paymentTerms as $term)
+                                    <tr>
+                                        <td class="py-2 px-4">{{ $term->sequence }}</td>
+                                        <td class="py-2 px-4">{{ $term->name }}</td>
+                                        <td class="py-2 px-4">{{ $term->due_date ? $term->due_date->format('d M Y') : '-' }}</td>
+                                        <td class="py-2 px-4 text-right">Rp {{ number_format((float) $term->amount, 0, ',', '.') }}</td>
+                                        <td class="py-2 px-4 text-right">Rp {{ number_format((float) $term->paid_amount, 0, ',', '.') }}</td>
+                                        <td class="py-2 px-4 text-right">Rp {{ number_format($term->remaining_amount, 0, ',', '.') }}</td>
+                                        <td class="py-2 px-4 text-center">
+                                            <span class="px-2 py-0.5 text-xs rounded-full {{ $term->status === 'paid' ? 'bg-green-600' : ($term->status === 'partial' ? 'bg-blue-600' : 'bg-yellow-600') }}">
+                                                {{ strtoupper($term->status) }}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            @endif
+
+            @if ($invoice->cashTransactions->count() > 0)
+                <div class="my-6">
+                    <h3 class="text-lg font-medium text-gray-300 mb-3">Riwayat Cash IN</h3>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full bg-gray-700 rounded-lg overflow-hidden text-sm">
+                            <thead class="bg-gray-600 text-gray-300">
+                                <tr>
+                                    <th class="py-2 px-4 text-left">No. Transaksi</th>
+                                    <th class="py-2 px-4 text-left">Tanggal</th>
+                                    <th class="py-2 px-4 text-left">Tahapan</th>
+                                    <th class="py-2 px-4 text-left">Metode</th>
+                                    <th class="py-2 px-4 text-right">Nominal</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-600 text-white">
+                                @foreach ($invoice->cashTransactions as $tx)
+                                    <tr>
+                                        <td class="py-2 px-4">{{ $tx->transaction_number }}</td>
+                                        <td class="py-2 px-4">{{ $tx->transaction_date ? $tx->transaction_date->format('d M Y') : '-' }}</td>
+                                        <td class="py-2 px-4">{{ $tx->paymentTerm->name ?? '-' }}</td>
+                                        <td class="py-2 px-4">{{ strtoupper(str_replace('_', ' ', $tx->payment_method)) }}</td>
+                                        <td class="py-2 px-4 text-right">Rp {{ number_format((float) $tx->amount, 0, ',', '.') }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            @endif
 
             <div class="my-6">
                 <h3 class="text-lg font-medium text-gray-300 mb-3">Item Invoice</h3>
@@ -111,9 +214,10 @@
                         </thead>
                         <tbody class="divide-y divide-gray-600">
                             @if ($invoice->tipe === 'sales')
-                                @foreach ($invoice->reference->items ?? [] as $item)
+                                @foreach ($ref->items ?? [] as $item)
                                     <tr>
                                         <td class="py-3 px-4 text-white">{{ $item->product->name }}</td>
+                                        <td class="py-3 px-4 text-right text-white">{{ $item->product->grade ?? '-' }}</td>
                                         <td class="py-3 px-4 text-right text-white">Rp
                                             {{ number_format($item->unit_price, 0, ',', '.') }}</td>
                                         <td class="py-3 px-4 text-right text-white">{{ $item->quantity }}</td>
@@ -122,7 +226,7 @@
                                     </tr>
                                 @endforeach
                             @else
-                                @foreach ($invoice->reference->orderItems as $item)
+                                @foreach ($ref->orderItems ?? [] as $item)
                                     <tr>
                                         <td class="py-3 px-4 text-white">{{ $item->product->name }}
                                             ({{ $item->product->tipe === 'barang' ? 'Sparepart' : 'Jasa' }})
@@ -137,13 +241,27 @@
                                                 ];
                                             @endphp
                                             <span
-                                                class="text-xs font-medium me-2 px-2.5 py-0.5 rounded-sm {{ $clases[$item->product->grade ?? '-'] }}">{{ $item->product->grade ?? '-' }}</span>
+                                                class="text-xs font-medium me-2 px-2.5 py-0.5 rounded-sm {{ $clases[$item->product->grade ?? '-'] ?? 'bg-blue-500 text-white' }}">{{ $item->product->grade ?? '-' }}</span>
                                         </td>
                                         <td class="py-3 px-4 text-right text-white">Rp
                                             {{ number_format($item->unit_price, 0, ',', '.') }}</td>
                                         <td class="py-3 px-4 text-right text-white">{{ $item->quantity }}</td>
                                         <td class="py-3 px-4 text-right text-white">Rp
                                             {{ number_format($item->total_price, 0, ',', '.') }}</td>
+                                    </tr>
+                                @endforeach
+                                @foreach (($ref->sublets ?? collect())->where('status', '!=', 'cancelled') as $sublet)
+                                    @php
+                                        $subletUnitPrice = (float) $sublet->quantity > 0
+                                            ? (float) $sublet->selling_price / (float) $sublet->quantity
+                                            : (float) $sublet->selling_price;
+                                    @endphp
+                                    <tr>
+                                        <td class="py-3 px-4 text-white">{{ $sublet->service_name }} (Jasa Sublet)</td>
+                                        <td class="py-3 px-4 text-right text-white">-</td>
+                                        <td class="py-3 px-4 text-right text-white">Rp {{ number_format($subletUnitPrice, 0, ',', '.') }}</td>
+                                        <td class="py-3 px-4 text-right text-white">{{ $sublet->quantity }}</td>
+                                        <td class="py-3 px-4 text-right text-white">Rp {{ number_format((float) $sublet->selling_price, 0, ',', '.') }}</td>
                                     </tr>
                                 @endforeach
                             @endif
@@ -183,53 +301,4 @@
         </div>
     </div>
 @endsection
-@push('scripts')
-    <script>
-        $(document).on('click', '#to-paid-button', function() {
-            const invoice = @json($invoice);
 
-            Swal.fire({
-                title: 'Invoice Lunas?',
-                html: `Anda yakin ingin mengubah status invoice <strong>${invoice.unique_id}</strong>?`,
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#d33',
-                cancelButtonColor: '#3085d6',
-                confirmButtonText: 'Ya, Lunas!',
-                cancelButtonText: 'Batal',
-                reverseButtons: true
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    // Buat form delete secara dinamis
-                    const form = document.createElement('form');
-                    form.method = 'POST';
-                    form.action = `/invoices/status/${invoice.id}`;
-
-                    // Tambahkan CSRF token
-                    const csrfToken = document.createElement('input');
-                    csrfToken.type = 'hidden';
-                    csrfToken.name = '_token';
-                    csrfToken.value = $('meta[name="csrf-token"]').attr('content');
-                    form.appendChild(csrfToken);
-
-                    // Tambahkan method spoofing
-                    const methodInput = document.createElement('input');
-                    methodInput.type = 'hidden';
-                    methodInput.name = '_method';
-                    methodInput.value = 'PUT';
-
-                    const statusInput = document.createElement('input');
-                    statusInput.type = 'hidden';
-                    statusInput.name = 'status';
-                    statusInput.value = 'paid';
-
-                    form.appendChild(statusInput);
-                    form.appendChild(methodInput);
-
-                    document.body.appendChild(form);
-                    form.submit();
-                }
-            });
-        });
-    </script>
-@endpush

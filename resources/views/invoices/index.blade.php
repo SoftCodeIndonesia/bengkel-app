@@ -75,6 +75,7 @@
                                 class="w-full bg-gray-800 border border-gray-600 rounded-md text-white px-3 py-2 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
                                 <option value="">Semua Status</option>
                                 <option value="paid">Paid</option>
+                                <option value="partial">Partial</option>
                                 <option value="unpaid">Unpaid</option>
                             </select>
                         </div>
@@ -103,7 +104,11 @@
                                 <th class="p-3 text-sm font-semibold">Tanggal</th>
                                 <th class="p-3 text-sm font-semibold">Tipe</th>
                                 <th class="p-3 text-sm font-semibold">Pelanggan</th>
+                                <th class="p-3 text-sm font-semibold">Tipe Bayar</th>
                                 <th class="p-3 text-sm font-semibold">Total</th>
+                                <th class="p-3 text-sm font-semibold">Terbayar</th>
+                                <th class="p-3 text-sm font-semibold">Sisa</th>
+                                <th class="p-3 text-sm font-semibold">Jatuh Tempo</th>
                                 <th class="p-3 text-sm font-semibold">Status</th>
                                 <th class="p-3 text-sm font-semibold text-right">Aksi</th>
                             </tr>
@@ -194,6 +199,12 @@
                             orderable: false,
                         },
                         {
+                            data: 'payment_type_label',
+                            name: 'payment_type',
+                            orderable: false,
+                            searchable: false,
+                        },
+                        {
                             data: 'total',
                             name: 'total',
                             render: function(data, type, row) {
@@ -201,11 +212,31 @@
                             }
                         },
                         {
+                            data: 'paid_amount_formatted',
+                            name: 'paid_amount',
+                            orderable: false,
+                            searchable: false,
+                        },
+                        {
+                            data: 'remaining_amount_formatted',
+                            name: 'remaining_amount',
+                            orderable: false,
+                            searchable: false,
+                        },
+                        {
+                            data: 'due_date_formatted',
+                            name: 'due_date',
+                            orderable: false,
+                            searchable: false,
+                        },
+                        {
                             data: 'status',
                             name: 'status',
                             render: function(data, type, row) {
-                                const color = data === 'paid' ? 'bg-green-500' : 'bg-yellow-500';
-                                return `<span class="px-2 py-1 rounded-full text-xs text-gray-800 ${color}">${data}</span>`;
+                                const color = data === 'paid'
+                                    ? 'bg-green-500 text-gray-900'
+                                    : (data === 'partial' ? 'bg-blue-500 text-white' : 'bg-yellow-500 text-gray-900');
+                                return `<span class="px-2 py-1 rounded-full text-xs ${color}">${data}</span>`;
                             },
                             orderable: false,
                         },

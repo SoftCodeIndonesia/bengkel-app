@@ -65,6 +65,18 @@
                             <td class="text-left px-2 border-none">: {{ $invoice->created_at->format('d/m/Y') }}
                             </td>
                         </tr>
+                        <tr>
+                            <th class="text-left px-2 border-none" width="100px">Tipe Bayar</th>
+                            <td class="text-left px-2 border-none">: {{ match ($invoice->payment_type) { 'tempo' => 'TEMPO', 'installment' => 'BERTAHAP', default => 'CASH' } }}
+                            </td>
+                        </tr>
+                        @if ($invoice->due_date)
+                            <tr>
+                                <th class="text-left px-2 border-none" width="100px">Jatuh Tempo</th>
+                                <td class="text-left px-2 border-none">: {{ $invoice->due_date->format('d/m/Y') }}
+                                </td>
+                            </tr>
+                        @endif
                     </thead>
                 </table>
 
@@ -139,6 +151,20 @@
                                         {{ number_format($item->total_price, 0, ',', '.') }}</td>
                                 </tr>
                             @endforeach
+                            @foreach (($reference->sublets ?? collect())->where('status', '!=', 'cancelled') as $sublet)
+                                @php
+                                    $subletUnitPrice = (float) $sublet->quantity > 0
+                                        ? (float) $sublet->selling_price / (float) $sublet->quantity
+                                        : (float) $sublet->selling_price;
+                                @endphp
+                                <tr>
+                                    <td class="py-1 px-2 text-left">{{ $sublet->service_name }}</td>
+                                    <td class="py-1 px-2 text-left">Jasa Sublet</td>
+                                    <td class="py-1 px-2 text-end">Rp {{ number_format($subletUnitPrice, 0, ',', '.') }}</td>
+                                    <td class="py-1 px-2 text-end">{{ $sublet->quantity }}</td>
+                                    <td class="py-1 px-2 text-end">Rp {{ number_format((float) $sublet->selling_price, 0, ',', '.') }}</td>
+                                </tr>
+                            @endforeach
                         @endif
                         <tr>
                             <td class="text-left px-2 font-bold">Subtotal</td>
@@ -167,6 +193,34 @@
         </div>
 
 
+
+        @if ($invoice->payment_type === 'installment' && $invoice->paymentTerms->count() > 0)
+            <div class="px-2 rounded-lg border-gray-600 mt-4">
+                <p class="font-bold mb-1">Jadwal Pembayaran Bertahap</p>
+                <table style="width: 100%; border-collapse: collapse;">
+                    <thead style="background-color: gray">
+                        <tr>
+                            <th class="py-1 px-2 text-left">Tahap</th>
+                            <th class="py-1 px-2 text-left">Nama Pembayaran</th>
+                            <th class="py-1 px-2 text-left">Jatuh Tempo</th>
+                            <th class="py-1 px-2 text-end">Nominal</th>
+                            <th class="py-1 px-2 text-center">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($invoice->paymentTerms as $term)
+                            <tr>
+                                <td class="py-1 px-2 text-left">{{ $term->sequence }}</td>
+                                <td class="py-1 px-2 text-left">{{ $term->name }}</td>
+                                <td class="py-1 px-2 text-left">{{ $term->due_date ? $term->due_date->format('d/m/Y') : '-' }}</td>
+                                <td class="py-1 px-2 text-end">Rp {{ number_format((float) $term->amount, 0, ',', '.') }}</td>
+                                <td class="py-1 px-2 text-center">{{ strtoupper($term->status) }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
 
         <div class="note flex-1 mt-5 p-2">
             <p class="font-bold">Note</p>

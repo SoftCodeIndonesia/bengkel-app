@@ -10,6 +10,8 @@ use Illuminate\Http\Request;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
+use App\Services\CashTransactionService;
+use App\Services\PaymentTermService;
 use App\Services\ReminderWebhookService;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -26,7 +28,7 @@ class InvoiceController extends Controller
             ];
 
             $invoices = Invoice::query()
-                ->with('customer')
+                ->with(['customer', 'cashTransactions'])
                 ->select(['invoices.*']);
 
 
@@ -62,7 +64,24 @@ class InvoiceController extends Controller
                 ->addColumn('date', function ($invoice) {
                     return $invoice->date->format('d-M-Y');
                 })
+                ->addColumn('payment_type_label', function ($invoice) {
+                    return match ($invoice->payment_type) {
+                        'tempo' => 'Tempo',
+                        'installment' => 'Bertahap',
+                        default => 'Cash',
+                    };
+                })
+                ->addColumn('paid_amount_formatted', function ($invoice) {
+                    return 'Rp ' . number_format((float) $invoice->paid_amount, 0, ',', '.');
+                })
+                ->addColumn('remaining_amount_formatted', function ($invoice) {
+                    return 'Rp ' . number_format($invoice->remaining_amount, 0, ',', '.');
+                })
+                ->addColumn('due_date_formatted', function ($invoice) {
+                    return $invoice->due_date ? $invoice->due_date->format('d-M-Y') : '-';
+                })
                 ->addColumn('action', function ($invoice) {
+                    $hasPayments = $invoice->hasPayments();
                     $action = '';
                     $action .= '<div class="flex justify-end space-x-2">';
                     $action .= '<a href="' . route('invoices.show', $invoice->id) . '" class="text-blue-500 hover:text-blue-600">
@@ -71,7 +90,7 @@ class InvoiceController extends Controller
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
                             </svg>
                         </a>';
-                    if ($invoice->status == 'unpaid') {
+                    if ($invoice->status === 'unpaid' && !$hasPayments) {
                         $action .= '<a href="' . route('invoices.edit', $invoice->id) . '" class="text-yellow-500 hover:text-yellow-600">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
@@ -83,7 +102,7 @@ class InvoiceController extends Controller
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
                             </svg>
                         </a>';
-                    if ($invoice->status !== 'paid') {
+                    if ($invoice->status !== 'paid' && !$hasPayments) {
                         $action .= '<form action="' . route('invoices.destroy', $invoice->id) . '" method="POST" class="inline" onsubmit="return confirm(\'Hapus invoice ini?\')">
                             <input type="hidden" name="_token" value="' . csrf_token() . '">
                             <input type="hidden" name="_method" value="DELETE">
@@ -108,7 +127,7 @@ class InvoiceController extends Controller
     {
         try {
             $invoices = Invoice::query()
-                ->with('customer')
+                ->with(['customer', 'cashTransactions'])
                 ->select(['invoices.*']);
 
 
@@ -269,48 +288,86 @@ class InvoiceController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(Request $request, PaymentTermService $termService, CashTransactionService $cashService)
     {
-        // dd($request->all());
         $validated = $request->validate([
             'tipe' => 'required|in:sales,services',
-            'reference_id' => 'required',
+            'reference_id' => 'required|integer',
             'customer_id' => 'required|exists:customers,id',
             'diskon_value' => 'nullable|numeric|min:0',
-            'status' => 'required',
-            'date' => 'required',
+            'date' => 'required|date',
+            'payment_type' => 'required|in:cash,tempo,installment',
+            'due_date' => 'nullable|required_if:payment_type,tempo|date',
+            'terms' => 'nullable|required_if:payment_type,installment|array|min:2',
+            'pay_now' => 'nullable|boolean',
+            'payment_method' => 'nullable|required_if:pay_now,1|in:cash,bank_transfer,qris,other',
+        ], [
+            'due_date.required_if' => 'Tanggal jatuh tempo wajib diisi untuk pembayaran Tempo.',
+            'terms.required_if' => 'Jadwal tahapan wajib diisi untuk pembayaran Bertahap.',
+            'terms.min' => 'Pembayaran bertahap minimal memiliki 2 tahapan.',
         ]);
-
 
         if ($validated['tipe'] === 'sales') {
             $sale = Sales::findOrFail($validated['reference_id']);
-            $validated['subtotal'] = $sale->subtotal;
-            $validated['total'] = $sale->total;
+            $subtotal = (float) $sale->subtotal;
+            $total = (float) $sale->total;
+            $diskonValue = (float) ($sale->diskon_value ?? 0);
         } else {
             $jobOrder = JobOrder::findOrFail($validated['reference_id']);
-            $validated['subtotal'] = $jobOrder->subtotal;
-            $validated['total'] = $jobOrder->total;
+            $subtotal = (float) $jobOrder->subtotal;
+            $total = (float) $jobOrder->total;
+            $diskonValue = (float) ($jobOrder->diskon_value ?? 0);
         }
 
-        $customer = Customer::find($validated['customer_id']);
-
-        $invoice = Invoice::create([
-            'tipe' => $validated['tipe'],
-            'reference_id' => $validated['reference_id'],
-            'status' => $validated['status'],
-            'customer_id' => $customer->id,
-            'customer_name' => $customer->name,
-            'customer_address' => $customer->address ?? '',
-            'subtotal' => $validated['subtotal'],
-            'diskon_unit' => 'nominal',
-            'diskon_value' => $validated['diskon_value'] ?? 0,
-            'total' => $validated['total'],
-            'date' => $validated['date'],
-        ]);
-
-        if ($validated['status'] === 'paid' && $invoice->tipe === 'services') {
-            // $this->sendInvoicePaidWebhook($invoice);
+        $dueDate = $validated['due_date'] ?? null;
+        if ($validated['payment_type'] === 'installment' && empty($dueDate)) {
+            $termDueDates = collect($request->input('terms', []))
+                ->pluck('due_date')
+                ->filter()
+                ->sort()
+                ->values();
+            $dueDate = $termDueDates->last();
         }
+
+        $customer = Customer::findOrFail($validated['customer_id']);
+
+        $invoice = DB::transaction(function () use ($request, $validated, $customer, $subtotal, $total, $diskonValue, $dueDate, $termService, $cashService) {
+            $invoice = Invoice::create([
+                'tipe' => $validated['tipe'],
+                'reference_id' => $validated['reference_id'],
+                'status' => 'unpaid',
+                'payment_type' => $validated['payment_type'],
+                'due_date' => $dueDate,
+                'paid_amount' => 0,
+                'customer_id' => $customer->id,
+                'customer_name' => $customer->name,
+                'customer_address' => $customer->address ?? '',
+                'subtotal' => $subtotal,
+                'diskon_unit' => 'nominal',
+                'diskon_value' => $diskonValue,
+                'total' => $total,
+                'date' => $validated['date'],
+            ]);
+
+            $termService->syncTerms(
+                $invoice,
+                $validated['payment_type'],
+                $total,
+                $request->input('terms', [])
+            );
+
+            if ($validated['payment_type'] === 'cash' && $request->boolean('pay_now')) {
+                $cashService->recordCashIn([
+                    'reference_id' => $invoice->id,
+                    'transaction_date' => $validated['date'],
+                    'payment_method' => $validated['payment_method'] ?? 'cash',
+                    'amount' => $total,
+                    'description' => 'Pembayaran tunai Invoice ' . $invoice->unique_id,
+                ]);
+            }
+
+            return $invoice;
+        });
 
         return redirect()->route('invoices.show', $invoice)
             ->with('success', 'Invoice berhasil dibuat');
@@ -318,12 +375,26 @@ class InvoiceController extends Controller
 
     public function show(Invoice $invoice)
     {
+        $invoice->load(['customer', 'paymentTerms', 'cashTransactions.paymentTerm']);
 
-        return view('invoices.show', compact('invoice'));
+        $reference = null;
+        if ($invoice->tipe === 'services') {
+            $reference = $invoice->jobOrder()->with(['orderItems.product', 'sublets'])->first();
+        } else {
+            $reference = $invoice->sale()->with(['items.product'])->first();
+        }
+
+        return view('invoices.show', compact('invoice', 'reference'));
     }
 
     public function edit(Invoice $invoice)
     {
+        if ($invoice->hasPayments() || $invoice->status !== 'unpaid') {
+            return redirect()->route('invoices.show', $invoice->id)
+                ->with('error', 'Invoice yang sudah memiliki pembayaran tidak dapat diedit.');
+        }
+
+        $invoice->load('paymentTerms');
         $reference = $invoice->reference;
         $customer = $invoice->customer;
 
@@ -352,47 +423,76 @@ class InvoiceController extends Controller
         ]);
     }
 
-    public function update(Request $request, Invoice $invoice)
+    public function update(Request $request, Invoice $invoice, PaymentTermService $termService)
     {
+        if ($invoice->hasPayments() || $invoice->status !== 'unpaid') {
+            return redirect()->route('invoices.show', $invoice->id)
+                ->with('error', 'Invoice yang sudah memiliki pembayaran tidak dapat diedit.');
+        }
 
         $validated = $request->validate([
-            'reference_id' => 'required',
+            'reference_id' => 'required|integer',
             'customer_id' => 'required|exists:customers,id',
+            'date' => 'nullable|date',
             'subtotal' => 'required|numeric',
             'diskon_unit' => 'nullable|in:percentage,nominal',
             'diskon_value' => 'nullable|numeric',
             'total' => 'required|numeric',
-            'status' => 'required|in:paid,unpaid'
+            'payment_type' => 'required|in:cash,tempo,installment',
+            'due_date' => 'nullable|required_if:payment_type,tempo|date',
+            'terms' => 'nullable|required_if:payment_type,installment|array|min:2',
+        ], [
+            'due_date.required_if' => 'Tanggal jatuh tempo wajib diisi untuk pembayaran Tempo.',
+            'terms.required_if' => 'Jadwal tahapan wajib diisi untuk pembayaran Bertahap.',
+            'terms.min' => 'Pembayaran bertahap minimal memiliki 2 tahapan.',
         ]);
 
-        $customer = Customer::find($validated['customer_id']);
+        $customer = Customer::findOrFail($validated['customer_id']);
 
-        $oldStatus = $invoice->getOriginal('status');
-
-        $invoice->update([
-            'reference_id' => $validated['reference_id'],
-            'customer_id' => $customer->id,
-            'customer_name' => $customer->name,
-            'customer_address' => $customer->address,
-            'status' => $validated['status'],
-            'subtotal' => $validated['subtotal'],
-            'diskon_unit' => $validated['diskon_unit'],
-            'diskon_value' => $validated['diskon_value'] ?? 0,
-            'total' => $validated['total'],
-        ]);
-
-        if ($validated['status'] === 'paid' && $oldStatus !== 'paid' && $invoice->tipe === 'services') {
-            // $this->sendInvoicePaidWebhook($invoice);
+        $dueDate = $validated['due_date'] ?? null;
+        if ($validated['payment_type'] === 'installment' && empty($dueDate)) {
+            $termDueDates = collect($request->input('terms', []))
+                ->pluck('due_date')
+                ->filter()
+                ->sort()
+                ->values();
+            $dueDate = $termDueDates->last();
         }
+
+        DB::transaction(function () use ($request, $invoice, $validated, $customer, $dueDate, $termService) {
+            $invoice->update([
+                'reference_id' => $validated['reference_id'],
+                'customer_id' => $customer->id,
+                'customer_name' => $customer->name,
+                'customer_address' => $customer->address ?? '',
+                'date' => $validated['date'] ?? $invoice->date,
+                'payment_type' => $validated['payment_type'],
+                'due_date' => $dueDate,
+                'status' => 'unpaid',
+                'paid_amount' => 0,
+                'subtotal' => $validated['subtotal'],
+                'diskon_unit' => $validated['diskon_unit'] ?? 'nominal',
+                'diskon_value' => $validated['diskon_value'] ?? 0,
+                'total' => $validated['total'],
+            ]);
+
+            $termService->syncTerms(
+                $invoice,
+                $validated['payment_type'],
+                (float) $validated['total'],
+                $request->input('terms', [])
+            );
+        });
 
         return redirect()->route('invoices.show', $invoice->id)
             ->with('success', 'Invoice berhasil diperbarui');
     }
+
     public function destroy(Invoice $invoice)
     {
-        if ($invoice->status === 'paid') {
+        if ($invoice->status === 'paid' || $invoice->hasPayments()) {
             return redirect()->back()
-                ->with('error', 'Invoice yang sudah dibayar (paid) tidak dapat dihapus.');
+                ->with('error', 'Invoice yang sudah memiliki pembayaran tidak dapat dihapus. Batalkan transaksi kas terlebih dahulu.');
         }
 
         $invoice->delete();
@@ -403,45 +503,31 @@ class InvoiceController extends Controller
 
     public function status(Request $request, $id)
     {
-
-        $validated = $request->validate([
-            'status' => 'required|in:paid,unpaid'
-        ]);
-
-        $invoice = Invoice::find($id);
-        $oldStatus = $invoice->status;
-
-        $invoice->update([
-            'status' => $validated['status'],
-        ]);
-
-        if ($validated['status'] === 'paid' && $oldStatus !== 'paid' && $invoice->tipe === 'services') {
-            
-            // $this->sendInvoicePaidWebhook($invoice);
-        }
-
-        return redirect()->route('invoices.show', $invoice->id)
-            ->with('success', 'Invoice berhasil diperbarui');
+        return redirect()->route('invoices.show', $id)
+            ->with('error', 'Status lunas tidak dapat diubah manual. Silakan catat pembayaran melalui menu Cash IN.');
     }
 
     public function print(string $id)
     {
-
-        $invoice = Invoice::with('reference')->find($id);
-        if ($invoice->tipe == 'services') {
-            $item = $invoice->reference()->with('orderItems')->get()->first()->orderItems;
-            // dd($item);
+        $invoice = Invoice::with(['customer', 'paymentTerms'])->findOrFail($id);
+        if ($invoice->tipe === 'services') {
+            $reference = $invoice->jobOrder()->with([
+                'orderItems.product',
+                'sublets',
+                'breakdowns',
+                'customerVehicle.vehicle',
+            ])->first();
+            $item = $reference?->orderItems ?? collect();
         } else {
-            $item = $invoice->reference()->with('items')->get()->first()->items;
+            $reference = $invoice->sale()->with('items.product')->first();
+            $item = $reference?->items ?? collect();
         }
         $data['unique_id'] = $invoice->unique_id;
         $data['tanggal'] = $invoice->created_at->format('d/m/Y');
         $data['customer_name'] = $invoice->customer_name;
         $data['type'] = 'INVOICE';
 
-        // $pdf = Pdf::loadView('invoices.print', compact('invoice'));
-        // return $pdf->stream('invoice-' . $invoice->unique_id . '.pdf');
-        return view('invoices.print', compact('invoice', 'item', 'data'));
+        return view('invoices.print', compact('invoice', 'item', 'data', 'reference'));
     }
 
     private function sendInvoicePaidWebhook(Invoice $invoice)

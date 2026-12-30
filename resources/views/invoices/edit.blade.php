@@ -21,7 +21,7 @@
                 @method('PUT')
 
                 <div class="space-y-4 mb-6">
-                    <input type="hidden" name="tipe">
+                    <input type="hidden" name="tipe" value="{{ $invoice->tipe }}">
 
                     <div class="flex gap-3">
                         <div class="flex-1">
@@ -46,16 +46,21 @@
 
                         </div>
                         <div class="flex-1">
-                            <label class="block text-gray-300 mb-2">Status Invoice</label>
-                            <select name="status"
+                            <label class="block text-gray-300 mb-2">Tanggal Invoice</label>
+                            <input type="date" name="date"
+                                value="{{ old('date', optional($invoice->date)->format('Y-m-d')) }}" required
                                 class="w-full bg-gray-700 border border-gray-600 rounded-md text-white px-3 py-2 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
-                                <option value="paid" {{ $invoice->status === 'paid' ? 'selected' : '' }}>Paid</option>
-                                <option value="unpaid" {{ $invoice->status === 'unpaid' ? 'selected' : '' }}>Unpaid
-                                </option>
-                            </select>
                         </div>
                     </div>
                 </div>
+
+                <x-payment-terms-builder
+                    :payment-type="$invoice->payment_type"
+                    :due-date="optional($invoice->due_date)->format('Y-m-d')"
+                    :terms="$invoice->paymentTerms"
+                    :show-pay-now="false"
+                    total-input-selector="#total"
+                />
 
                 <div class="mb-6">
                     <h3 class="text-lg font-medium text-white mb-4">Detail Transaksi</h3>
@@ -70,7 +75,7 @@
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
                     <div class="bg-gray-700 p-4 rounded-md">
                         <label class="block text-gray-300 mb-2">Subtotal</label>
-                        <input type="number" name="subtotal" id="subtotal"
+                        <input type="text" name="subtotal" id="subtotal"
                             value="{{ number_format($invoice->subtotal, 0, ',', '.') }}"
                             class="w-full bg-gray-800 border border-gray-600 rounded-md text-white px-3 py-2 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                             readonly>
@@ -88,7 +93,7 @@
 
                     <div class="bg-gray-700 p-4 rounded-md">
                         <label class="block text-gray-300 mb-2">Total</label>
-                        <input type="number" name="total" id="total"
+                        <input type="text" name="total" id="total"
                             value="{{ number_format($invoice->total, 0, ',', '.') }}"
                             class="w-full bg-gray-800 border border-gray-600 rounded-md text-white px-3 py-2 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                             readonly>
@@ -574,7 +579,8 @@
                 // Pastikan diskon tidak melebihi subtotal
                 diskon = Math.min(diskon, subtotalValue);
 
-                total.value = formatNumber((subtotalValue - diskon))
+                total.value = formatNumber((subtotalValue - diskon));
+                document.dispatchEvent(new Event('payment-terms:total-updated'));
             }
 
             function formatNumber(num) {
