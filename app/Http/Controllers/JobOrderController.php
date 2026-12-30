@@ -645,6 +645,7 @@ class JobOrderController extends Controller
             ];
 
             if ($pricingMode === 'frt') {
+                $rules['unit_selling_price'] = 'nullable|numeric|min:0';
                 $rules['markup_type'] = 'nullable|in:nominal,percentage';
                 $rules['markup_value'] = 'nullable|numeric|min:0';
             } elseif ($hasDirectSellingPrice) {
@@ -675,7 +676,10 @@ class JobOrderController extends Controller
 
             if ($pricingMode === 'frt') {
                 $vendorTotal = round($vendorCost, 2);
-                $baseSelling = SubletServiceVendor::calculateSellingPriceFromFrt($qty);
+                $ratePerFrt = (isset($validated['unit_selling_price']) && $validated['unit_selling_price'] !== null && $validated['unit_selling_price'] !== '')
+                    ? (float) $validated['unit_selling_price']
+                    : SubletServiceVendor::FRT_RATE;
+                $baseSelling = round($qty * $ratePerFrt, 2);
                 $sellingPrice = round($baseSelling * (1 - ($diskon / 100)), 2);
                 $profit = round($sellingPrice - $vendorTotal, 2);
                 $markupType = 'nominal';

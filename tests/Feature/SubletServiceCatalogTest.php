@@ -316,8 +316,8 @@ class SubletServiceCatalogTest extends TestCase
             'tipe' => 'sublet',
             'name' => 'Bubut Cakram',
             'vendors' => [
-                ['supplier_id' => $this->vendorA->id, 'vendor_cost' => 100000, 'frt' => 1.5],
-                ['supplier_id' => $this->vendorA->id, 'vendor_cost' => 110000, 'frt' => 2],
+                ['supplier_id' => $this->vendorA->id, 'vendor_cost' => 100000, 'frt' => 1.5, 'selling_price' => 150000],
+                ['supplier_id' => $this->vendorA->id, 'vendor_cost' => 110000, 'frt' => 2, 'selling_price' => 200000],
             ],
         ])->assertSessionHasErrors('vendors.0.supplier_id');
 
@@ -326,18 +326,18 @@ class SubletServiceCatalogTest extends TestCase
             'tipe' => 'sublet',
             'name' => 'Bubut Cakram',
             'vendors' => [
-                ['supplier_id' => $this->partSupplier->id, 'vendor_cost' => 100000, 'frt' => 1.5],
+                ['supplier_id' => $this->partSupplier->id, 'vendor_cost' => 100000, 'frt' => 1.5, 'selling_price' => 150000],
             ],
         ])->assertSessionHasErrors('vendors.0.supplier_id');
 
-        // 4. Create multi-vendor sublet service using FRT (server computes selling_price = ceil(100000 * frt))
+        // 4. Create multi-vendor sublet service using manual selling_price (NOT overwritten by FRT * 100k)
         $this->post(route('services.store'), [
             'tipe' => 'sublet',
             'name' => 'Bubut Cakram',
             'description' => 'Bubut piringan rem depan/belakang',
             'vendors' => [
-                ['supplier_id' => $this->vendorA->id, 'vendor_cost' => 120000, 'frt' => 1.8, 'selling_price' => 999, 'notes' => '1 hari'],
-                ['supplier_id' => $this->vendorB->id, 'vendor_cost' => 150000, 'frt' => 2.5, 'selling_price' => 999, 'notes' => 'Express'],
+                ['supplier_id' => $this->vendorA->id, 'vendor_cost' => 120000, 'frt' => 1, 'selling_price' => 180000, 'notes' => '1 hari'],
+                ['supplier_id' => $this->vendorB->id, 'vendor_cost' => 150000, 'frt' => 2.5, 'selling_price' => 275000, 'notes' => 'Express'],
             ],
         ])->assertRedirect(route('services.index'));
 
@@ -349,12 +349,12 @@ class SubletServiceCatalogTest extends TestCase
 
         $alpha = $subletService->subletVendors->where('supplier_id', $this->vendorA->id)->first();
         $beta = $subletService->subletVendors->where('supplier_id', $this->vendorB->id)->first();
-        $this->assertEquals(1.8, (float) $alpha->frt);
+        $this->assertEquals(1.0, (float) $alpha->frt);
         $this->assertEquals(180000.0, (float) $alpha->selling_price);
         $this->assertEquals(60000.0, $alpha->profit);
         $this->assertEquals(2.5, (float) $beta->frt);
-        $this->assertEquals(250000.0, (float) $beta->selling_price);
-        $this->assertEquals(100000.0, $beta->profit);
+        $this->assertEquals(275000.0, (float) $beta->selling_price);
+        $this->assertEquals(125000.0, $beta->profit);
 
         // 5. Index AJAX filtering by category shows vendor + FRT
         $subletOnly = $this->getJson(route('services.index', [
@@ -368,17 +368,17 @@ class SubletServiceCatalogTest extends TestCase
         $rows = $subletOnly->json('data');
         $this->assertCount(1, $rows);
         $this->assertEquals('Bubut Cakram', $rows[0]['name']);
-        $this->assertStringContainsString('Bengkel Bubut Alpha (FRT 1.8)', $rows[0]['formatted_frt']);
+        $this->assertStringContainsString('Bengkel Bubut Alpha (FRT 1)', $rows[0]['formatted_frt']);
         $this->assertStringContainsString('Bengkel Bubut Beta (FRT 2.5)', $rows[0]['formatted_frt']);
         $this->assertStringContainsString('180.000', $rows[0]['formatted_price']);
-        $this->assertStringContainsString('250.000', $rows[0]['formatted_price']);
+        $this->assertStringContainsString('275.000', $rows[0]['formatted_price']);
 
-        // 6. Update syncs vendors (update Alpha FRT 2, drop Beta)
+        // 6. Update syncs vendors (update Alpha manual selling_price, drop Beta)
         $this->put(route('services.update', $subletService->id), [
             'tipe' => 'sublet',
             'name' => 'Bubut Cakram Pro',
             'vendors' => [
-                ['supplier_id' => $this->vendorA->id, 'vendor_cost' => 130000, 'frt' => 2.0, 'notes' => 'Update'],
+                ['supplier_id' => $this->vendorA->id, 'vendor_cost' => 130000, 'frt' => 2.0, 'selling_price' => 225000, 'notes' => 'Update'],
             ],
         ])->assertRedirect(route('services.index'));
 
@@ -386,8 +386,8 @@ class SubletServiceCatalogTest extends TestCase
         $this->assertEquals('Bubut Cakram Pro', $subletService->name);
         $this->assertCount(1, $subletService->subletVendors);
         $this->assertEquals(2.0, (float) $subletService->subletVendors->first()->frt);
-        $this->assertEquals(200000.0, (float) $subletService->subletVendors->first()->selling_price);
-        $this->assertEquals(70000.0, $subletService->subletVendors->first()->profit);
+        $this->assertEquals(225000.0, (float) $subletService->subletVendors->first()->selling_price);
+        $this->assertEquals(95000.0, $subletService->subletVendors->first()->profit);
 
         // 7. Create/edit views render cleanly with FRT column
         $this->get(route('services.create'))->assertOk()->assertSee('Jasa Sublet (Multi-Vendor)');
@@ -479,7 +479,7 @@ class SubletServiceCatalogTest extends TestCase
             'name' => 'Cat Bumper',
             'tipe' => 'sublet',
             'buying_price' => 120000,
-            'unit_price' => 200000,
+            'unit_price' => 300000,
             'stok' => 0,
         ]);
 
@@ -488,7 +488,7 @@ class SubletServiceCatalogTest extends TestCase
             'supplier_id' => $this->vendorA->id,
             'vendor_cost' => 120000,
             'frt' => 2.0,
-            'selling_price' => 200000,
+            'selling_price' => 360000,
         ]);
         SubletServiceVendor::create([
             'product_id' => $sublet->id,
@@ -505,13 +505,13 @@ class SubletServiceCatalogTest extends TestCase
         $this->assertStringContainsString('id="modal-sublet-list"', $createHtml);
         $this->assertStringContainsString('Bengkel Bubut Alpha', $createHtml);
         $this->assertStringContainsString('Bengkel Bubut Beta', $createHtml);
-        $this->assertStringContainsString('200.000', $createHtml);
+        $this->assertStringContainsString('360.000', $createHtml);
         $this->assertStringContainsString('300.000', $createHtml);
         $this->assertStringNotContainsString('sublet-unit-selling', $createHtml);
         $this->assertStringNotContainsString('class="sublet-cost', $createHtml);
 
-        // Submit WO combining regular Jasa (FRT 1, no discount = 100k) + Sublet FRT 2.5 (250k) with 10% discount (= 225k)
-        // Vendor cost stays FLAT at 120k (NOT multiplied by FRT 2.5)!
+        // Submit WO combining regular Jasa (FRT 1 = 100k) + Sublet with custom rate 180k/FRT * FRT 2 = 360k, discount 10% (= 324k)
+        // Vendor cost stays FLAT at 120k (NOT multiplied by FRT 2)!
         $this->post(route('job-orders.store'), [
             'customer_vehicle_id' => $this->customerVehicle->id,
             'km' => 40000,
@@ -530,35 +530,36 @@ class SubletServiceCatalogTest extends TestCase
                     'product_id' => $sublet->id,
                     'supplier_id' => $this->vendorA->id,
                     'service_name' => 'Cat Bumper',
-                    'quantity' => 2.5,
+                    'quantity' => 2,
                     'vendor_cost' => 120000,
+                    'unit_selling_price' => 180000,
                     'diskon_value' => 10,
                 ],
             ],
         ])->assertRedirect();
 
         $wo = JobOrder::with(['orderItems', 'sublets'])->firstOrFail();
-        // Total = 100.000 (jasa) + 225.000 (sublet after 10% discount) = 325.000
-        $this->assertEquals(325000.0, (float) $wo->total);
+        // Total = 100.000 (jasa) + 324.000 (sublet after 10% discount) = 424.000
+        $this->assertEquals(424000.0, (float) $wo->total);
         $this->assertCount(1, $wo->orderItems);
         $this->assertCount(1, $wo->sublets);
 
         $savedSublet = $wo->sublets->first();
         $this->assertEquals($sublet->id, (int) $savedSublet->product_id);
         $this->assertEquals($this->vendorA->id, (int) $savedSublet->supplier_id);
-        $this->assertEquals(2.5, (float) $savedSublet->quantity);
+        $this->assertEquals(2.0, (float) $savedSublet->quantity);
         $this->assertEquals(120000.0, (float) $savedSublet->vendor_total);
-        $this->assertEquals(225000.0, (float) $savedSublet->selling_price);
-        $this->assertEquals(105000.0, (float) $savedSublet->profit);
+        $this->assertEquals(324000.0, (float) $savedSublet->selling_price);
+        $this->assertEquals(204000.0, (float) $savedSublet->profit);
 
-        // WO edit renders tabs inside modal, sublet row inside main service table with FRT=2.5 & Diskon=10
+        // WO edit renders tabs inside modal, sublet row inside main service table with FRT=2 & Diskon=10
         $editHtml = $this->get(route('job-orders.edit', $wo->id))->assertOk()->getContent();
         $this->assertStringContainsString('id="modal-tab-btn-jasa"', $editHtml);
         $this->assertStringContainsString('id="modal-tab-btn-sublet"', $editHtml);
         $this->assertStringContainsString('id="modal-sublet-list"', $editHtml);
         $this->assertStringContainsString('class="sublet-frt', $editHtml);
         $this->assertStringContainsString('class="sublet-diskon', $editHtml);
-        $this->assertStringContainsString('value="2.5"', $editHtml);
+        $this->assertStringContainsString('value="2"', $editHtml);
         $this->assertStringContainsString('value="10"', $editHtml);
         $this->assertStringNotContainsString('sublet-unit-selling', $editHtml);
         $this->assertStringNotContainsString('class="sublet-cost', $editHtml);
@@ -566,10 +567,10 @@ class SubletServiceCatalogTest extends TestCase
         // Print hides vendor cost, vendor name, and profit
         $printHtml = $this->get(route('job-orders.print', $wo->id))->assertOk()->getContent();
         $this->assertStringContainsString('Cat Bumper', $printHtml);
-        $this->assertStringContainsString('225.000', $printHtml);
+        $this->assertStringContainsString('324.000', $printHtml);
         $this->assertStringNotContainsString('Bengkel Bubut Alpha', $printHtml);
         $this->assertSame(0, preg_match('/(?<!\d)120\.000/', $printHtml));
-        $this->assertSame(0, preg_match('/(?<!\d)105\.000/', $printHtml));
+        $this->assertSame(0, preg_match('/(?<!\d)204\.000/', $printHtml));
     }
 
     public function test_migrations_000008_and_000007_roll_back_cleanly(): void

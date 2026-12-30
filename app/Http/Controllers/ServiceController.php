@@ -125,7 +125,7 @@ class ServiceController extends Controller
                         'supplier_id' => $vendor['supplier_id'],
                         'vendor_cost' => (float) $vendor['vendor_cost'],
                         'frt' => $frt,
-                        'selling_price' => SubletServiceVendor::calculateSellingPriceFromFrt($frt),
+                        'selling_price' => (float) $vendor['selling_price'],
                         'notes' => $vendor['notes'] ?? null,
                     ];
                 });
@@ -195,7 +195,7 @@ class ServiceController extends Controller
                         'supplier_id' => $vendor['supplier_id'],
                         'vendor_cost' => (float) $vendor['vendor_cost'],
                         'frt' => $frt,
-                        'selling_price' => SubletServiceVendor::calculateSellingPriceFromFrt($frt),
+                        'selling_price' => (float) $vendor['selling_price'],
                         'notes' => $vendor['notes'] ?? null,
                     ];
                 });
@@ -274,7 +274,7 @@ class ServiceController extends Controller
             ],
             'vendors.*.vendor_cost' => 'required|numeric|min:0',
             'vendors.*.frt' => 'required|numeric|gt:0',
-            'vendors.*.selling_price' => 'nullable|numeric|min:0',
+            'vendors.*.selling_price' => 'required|numeric|min:0',
             'vendors.*.notes' => 'nullable|string|max:255',
         ], [
             'name.required' => 'Nama jasa sublet wajib diisi',
@@ -286,6 +286,7 @@ class ServiceController extends Controller
             'vendors.*.vendor_cost.required' => 'Harga vendor wajib diisi.',
             'vendors.*.frt.required' => 'FRT wajib diisi.',
             'vendors.*.frt.gt' => 'FRT harus lebih besar dari 0.',
+            'vendors.*.selling_price.required' => 'Harga jual wajib diisi.',
         ]);
     }
 }

@@ -1129,7 +1129,8 @@
                 const recalc = () => {
                     const frt = parseFloat(frtInput?.value || 0) || 0;
                     const diskon = parseFloat(diskonInput?.value || 0) || 0;
-                    const subtotalVal = Math.ceil(100000 * frt);
+                    const rate = parseFloat(row.dataset.unitSelling || 100000) || 0;
+                    const subtotalVal = Math.round(rate * frt);
                     const afterDiskon = subtotalVal * (1 - (diskon / 100));
                     row.dataset.subtotal = subtotalVal;
                     if (subtotalEl) subtotalEl.textContent = 'Rp ' + formatNumber(subtotalVal);
@@ -1159,6 +1160,8 @@
                 const supplierNameVal = data.supplier_name ?? '-';
                 const frtVal = data.frt ?? 1;
                 const costVal = data.vendor_cost ?? 0;
+                const unitSellingVal = data.unit_selling_price ?? 100000;
+                tr.dataset.unitSelling = unitSellingVal;
 
                 tr.innerHTML = `
                     <td class="p-2" width="300px">
@@ -1167,6 +1170,7 @@
                         <input type="hidden" name="sublets[${subletCounter}][supplier_id]" value="${escapeHtmlAttr(supplierIdVal)}">
                         <input type="hidden" name="sublets[${subletCounter}][service_name]" value="${escapeHtmlAttr(serviceNameVal)}">
                         <input type="hidden" name="sublets[${subletCounter}][vendor_cost]" value="${escapeHtmlAttr(costVal)}">
+                        <input type="hidden" name="sublets[${subletCounter}][unit_selling_price]" value="${escapeHtmlAttr(unitSellingVal)}">
                         <div>${escapeHtmlAttr(serviceNameVal)}</div>
                         <div class="text-xs text-purple-300">Vendor: ${escapeHtmlAttr(supplierNameVal)}</div>
                     </td>
@@ -1235,7 +1239,8 @@
                     if (row.style.display !== 'none') {
                         const frt = parseFloat(row.querySelector('.sublet-frt')?.value || 0) || 0;
                         const diskon = parseFloat(row.querySelector('.sublet-diskon')?.value || 0) || 0;
-                        const subtotalSublet = Math.ceil(100000 * frt);
+                        const rate = parseFloat(row.dataset.unitSelling || 100000) || 0;
+                        const subtotalSublet = Math.round(rate * frt);
                         const afterDiskon = subtotalSublet * (1 - (diskon / 100));
                         totalSublet += subtotalSublet;
                         totalDiskonItem += (subtotalSublet - afterDiskon);
@@ -1639,13 +1644,17 @@
 
                 if (tipe === 'jasa') {
                     document.querySelectorAll('#modal-sublet-list .sublet-catalog-checkbox:checked').forEach(cb => {
+                        const frt = parseFloat(cb.dataset.frt || 1) || 1;
+                        const sellingPrice = parseFloat(cb.dataset.sellingPrice || 0) || 0;
+                        const unitSellingPrice = frt > 0 ? (sellingPrice / frt) : sellingPrice;
                         addSubletRow({
                             product_id: cb.dataset.productId,
                             supplier_id: cb.dataset.supplierId,
                             service_name: cb.dataset.serviceName,
                             supplier_name: cb.dataset.supplierName,
                             vendor_cost: cb.dataset.vendorCost,
-                            frt: cb.dataset.frt || 1,
+                            frt: frt,
+                            unit_selling_price: unitSellingPrice,
                         });
                     });
                 }

@@ -108,7 +108,7 @@
                                         <th class="p-2 text-left">Vendor Sublet</th>
                                         <th class="p-2 text-right">Harga Vendor (Modal)</th>
                                         <th class="p-2 text-right">FRT</th>
-                                        <th class="p-2 text-right">Harga Jual (Otomatis)</th>
+                                        <th class="p-2 text-right">Harga Jual</th>
                                         <th class="p-2 text-right">Profit</th>
                                         <th class="p-2 text-left">Catatan (Opsional)</th>
                                         <th class="p-2 text-center">Aksi</th>
@@ -184,6 +184,8 @@
                 const tr = document.createElement('tr');
                 tr.className = 'border-b border-gray-600 vendor-row';
                 const frtVal = data.frt ?? 1;
+                const hasInitialSell = data.selling_price !== undefined && data.selling_price !== null && data.selling_price !== '';
+                const sellVal = hasInitialSell ? data.selling_price : Math.ceil(base_price * (parseFloat(frtVal) || 0));
                 tr.innerHTML = `
                     <td class="p-2 min-w-[200px]">
                         <select name="vendors[${idx}][supplier_id]" required
@@ -200,9 +202,9 @@
                             class="vendor-input vendor-frt w-full bg-gray-800 border border-gray-600 text-white rounded-md py-1.5 px-2 text-right">
                     </td>
                     <td class="p-2 min-w-[150px]">
-                        <input type="text" readonly
-                            class="vendor-sell-display w-full bg-gray-900 border border-gray-600 text-gray-200 rounded-md py-1.5 px-2 text-right" value="Rp 0">
-                        <input type="hidden" name="vendors[${idx}][selling_price]" class="vendor-input vendor-sell" value="0">
+                        <input type="number" step="0.01" min="0" name="vendors[${idx}][selling_price]" value="${escapeHtml(sellVal)}" required
+                            data-manual="${hasInitialSell ? '1' : '0'}"
+                            class="vendor-input vendor-sell w-full bg-gray-800 border border-gray-600 text-white rounded-md py-1.5 px-2 text-right">
                     </td>
                     <td class="p-2 text-right whitespace-nowrap min-w-[120px]">
                         <span class="vendor-profit font-semibold text-green-400">Rp 0</span>
@@ -219,22 +221,29 @@
                 const costEl = tr.querySelector('.vendor-cost');
                 const frtEl = tr.querySelector('.vendor-frt');
                 const sellEl = tr.querySelector('.vendor-sell');
-                const sellDisplayEl = tr.querySelector('.vendor-sell-display');
                 const profitEl = tr.querySelector('.vendor-profit');
 
                 const updateProfit = () => {
                     const cost = parseFloat(costEl.value) || 0;
-                    const frt = parseFloat(frtEl.value) || 0;
-                    const sell = Math.ceil(base_price * frt);
+                    const sell = parseFloat(sellEl.value) || 0;
                     const profit = sell - cost;
-                    sellEl.value = sell;
-                    sellDisplayEl.value = formatRupiah(sell) || 'Rp 0';
                     profitEl.textContent = formatRupiah(profit) || 'Rp 0';
                     profitEl.className = 'vendor-profit font-semibold ' + (profit >= 0 ? 'text-green-400' : 'text-red-400');
                 };
 
+                frtEl.addEventListener('input', () => {
+                    if (sellEl.dataset.manual !== '1') {
+                        sellEl.value = Math.ceil(base_price * (parseFloat(frtEl.value) || 0));
+                    }
+                    updateProfit();
+                });
+
+                sellEl.addEventListener('input', () => {
+                    sellEl.dataset.manual = '1';
+                    updateProfit();
+                });
+
                 costEl.addEventListener('input', updateProfit);
-                frtEl.addEventListener('input', updateProfit);
                 tr.querySelector('.remove-vendor').addEventListener('click', () => tr.remove());
 
                 vendorContainer.appendChild(tr);
