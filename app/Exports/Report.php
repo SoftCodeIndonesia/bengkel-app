@@ -2,36 +2,32 @@
 
 namespace App\Exports;
 
-use App\Exports\IncomeSheet;
-use App\Exports\ExpensesSheet;
-use App\Exports\PurchaseSheet;
-use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
 class Report implements WithMultipleSheets
 {
-    /**
-     * @return \Illuminate\Support\Collection
-     */
-    protected $jobOrderIncome;
-    protected $salesIncome;
-    protected $purchase;
-    protected $expenses;
+    protected $cashInRows;
+    protected $cashOutRows;
+    protected $receivables;
+    protected $payables;
+    protected $sublets;
 
-    public function __construct($jobOrderIncome, $salesIncome, $purchase, $expenses)
+    public function __construct($cashInRows, $cashOutRows, $receivables, $payables, $sublets)
     {
-        $this->jobOrderIncome = $jobOrderIncome;
-        $this->salesIncome = $salesIncome;
-        $this->purchase = $purchase;
-        $this->expenses = $expenses;
+        $this->cashInRows = $cashInRows;
+        $this->cashOutRows = $cashOutRows;
+        $this->receivables = $receivables;
+        $this->payables = $payables;
+        $this->sublets = $sublets;
     }
 
     public function sheets(): array
     {
         return [
-            'Pemasukan'      => new IncomeSheet($this->jobOrderIncome, $this->salesIncome),
-            'Pembelian Part' => new PurchaseSheet($this->purchase),
-            'Pengeluaran'    => new ExpensesSheet($this->expenses),
+            'Cash IN' => new CashInSheet($this->cashInRows),
+            'Cash OUT' => new CashOutSheet($this->cashOutRows),
+            'Piutang & Utang' => new ReceivablePayableSheet($this->receivables, $this->payables),
+            'Keuntungan Sublet' => new SubletProfitSheet($this->sublets),
         ];
     }
 }

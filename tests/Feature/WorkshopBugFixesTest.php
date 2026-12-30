@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Bill;
 use App\Models\Breakdown;
+use App\Models\CashTransaction;
 use App\Models\Customer;
 use App\Models\CustomerVehicle;
 use App\Models\Invoice;
@@ -603,19 +605,40 @@ class WorkshopBugFixesTest extends TestCase
         ]);
 
         Purchase::create([
-            'invoice_number' => 'PUR-UNPAID-1',
+            'invoice_number' => 'PUR-ORDERED-1',
             'supplier_id' => 1,
             'purchase_date' => $today,
             'total' => 300000,
-            'status' => 'unpaid',
+            'status' => 'ordered',
         ]);
 
         Purchase::create([
-            'invoice_number' => 'PUR-PAID-1',
+            'invoice_number' => 'PUR-RECEIVED-UNBILLED-1',
             'supplier_id' => 1,
             'purchase_date' => $today,
+            'total' => 250000,
+            'status' => 'received',
+        ]);
+
+        // Only a paid Bill recorded through Cash OUT enters the Cash Flow report.
+        $paidBill = Bill::create([
+            'source_type' => 'purchase',
+            'supplier_id' => 1,
+            'bill_date' => $today,
+            'payment_type' => 'cash',
             'total' => 150000,
+            'paid_amount' => 150000,
             'status' => 'paid',
+        ]);
+
+        CashTransaction::create([
+            'type' => 'out',
+            'transaction_date' => $today,
+            'payment_method' => 'bank_transfer',
+            'amount' => 150000,
+            'reference_type' => 'bill',
+            'reference_id' => $paidBill->id,
+            'description' => 'Bayar tagihan PO',
         ]);
 
         $response = $this->get(route('reports.profit-loss', [
