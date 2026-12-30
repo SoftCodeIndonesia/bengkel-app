@@ -21,11 +21,12 @@ class ExpenseCategoriesTableSeeder extends Seeder
             ['name' => 'Sewa Tempat', 'type' => 'operational'],
             ['name' => 'Pembelian Alat', 'type' => 'operational'],
             ['name' => 'Transportasi', 'type' => 'operational'],
+            ['name' => 'Konsumsi / Makan Karyawan', 'type' => 'operational'],
             ['name' => 'Lain-lain', 'type' => 'operational'],
         ];
 
         foreach ($categories as $category) {
-            ExpenseCategory::create($category);
+            ExpenseCategory::firstOrCreate(['name' => $category['name']], $category);
         }
     }
 }

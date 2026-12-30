@@ -27,6 +27,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\OrderItemController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\BillController;
+use App\Http\Controllers\CashTransactionController;
 use App\Http\Controllers\EstimationController;
 use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\ReminderController;
@@ -283,7 +284,19 @@ Route::middleware('auth')->group(function () {
             ->name('bills.unbilled-sublets');
         Route::resource('bills', BillController::class);
 
-        Route::resource('expenses', ExpenseController::class)->except(['show']);
+        Route::get('cash-transactions/references/invoices', [CashTransactionController::class, 'referenceInvoices'])
+            ->name('cash-transactions.references.invoices');
+        Route::get('cash-transactions/references/bills', [CashTransactionController::class, 'referenceBills'])
+            ->name('cash-transactions.references.bills');
+        Route::resource('cash-transactions', CashTransactionController::class)
+            ->only(['index', 'create', 'store', 'show', 'destroy']);
+
+        // Legacy expenses routes redirected to unified Cash OUT
+        Route::get('/expenses', fn () => redirect()->route('cash-transactions.index', ['type' => 'out']))
+            ->name('expenses.index');
+        Route::get('/expenses/create', fn () => redirect()->route('cash-transactions.create', ['type' => 'out', 'mode' => 'operational']))
+            ->name('expenses.create');
+        Route::resource('expenses', ExpenseController::class)->except(['index', 'create', 'show']);
         Route::get('/expenses/data', [ExpenseController::class, 'getExpenses'])->name('expenses.getExpenses');
     });
 

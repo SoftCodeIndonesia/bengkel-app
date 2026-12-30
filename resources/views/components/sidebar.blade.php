@@ -41,12 +41,12 @@
                     <li>
                         <a href="{{ route('purchases.index') }}"
                             class="flex items-center w-full p-2  transition duration-75 rounded-lg pl-11 group  text-gray-400 hover:bg-gray-700">Data
-                            Pembelian Sparepart</a>
+                            PO Sparepart</a>
                     </li>
                     <li>
                         <a href="{{ route('suppliers.index') }}"
                             class="flex items-center w-full p-2  transition duration-75 rounded-lg pl-11 group  text-gray-400 hover:bg-gray-700">
-                            Data Supplier</a>
+                            Data Supplier &amp; Vendor</a>
                     </li>
                 </ul>
             </li>
@@ -149,7 +149,7 @@
                     </svg>
 
 
-                    <span class="flex-1 ms-3 whitespace-nowrap">Penjualan</span>
+                    <span class="flex-1 ms-3 whitespace-nowrap">Data SO Sparepart</span>
 
                 </a>
             </li>
@@ -300,9 +300,14 @@
                     @endcan
                     @can('manage finance')
                         <li>
-                            <a href="{{ route('expenses.index') }}"
-                                class="flex items-center w-full p-2  transition duration-75 rounded-lg pl-11 group  text-gray-400 hover:bg-gray-700">Data
-                                Pengeluaran</a>
+                            <a href="{{ route('bills.index') }}"
+                                class="flex items-center w-full p-2  transition duration-75 rounded-lg pl-11 group  text-gray-400 hover:bg-gray-700">
+                                Tagihan (PO &amp; Sublet)</a>
+                        </li>
+                        <li>
+                            <a href="{{ route('cash-transactions.index') }}"
+                                class="flex items-center w-full p-2  transition duration-75 rounded-lg pl-11 group  text-gray-400 hover:bg-gray-700">
+                                Cash IN / OUT</a>
                         </li>
                     @endcan
                     @can('view reports')
