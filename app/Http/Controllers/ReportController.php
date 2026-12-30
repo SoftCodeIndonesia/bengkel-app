@@ -88,7 +88,8 @@ class ReportController extends Controller
             $dailyIncome = $dailyJobOrder + $dailySales;
             $incomeData[] = $dailyIncome;
 
-            $dailyPurchases = Purchase::whereDate('purchase_date', $date)
+            $dailyPurchases = Purchase::where('status', 'paid')
+                ->whereDate('purchase_date', $date)
                 ->sum('total');
 
             $dailyExpenses = Expense::whereDate('date', $date)

@@ -2,36 +2,56 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\JobOrder;
+use App\Models\Invoice;
 use App\Services\ReminderWebhookService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ReminderController extends Controller
 {
     public function index()
     {
-        $jobOrders = JobOrder::with(['customerVehicle.customer', 'customerVehicle.vehicle'])
-            ->orderByDesc('service_at')
+        $invoices = Invoice::with(['customer', 'jobOrder.customerVehicle.customer', 'jobOrder.customerVehicle.vehicle'])
+            ->where('tipe', 'services')
+            ->where('status', 'paid')
+            ->whereHas('jobOrder')
+            ->orderByDesc('date')
             ->orderByDesc('id')
             ->paginate(25);
 
-        return view('reminders.index', compact('jobOrders'));
+        return view('reminders.index', compact('invoices'));
     }
 
     public function send(Request $request, ReminderWebhookService $webhook)
     {
         $validated = $request->validate([
-            'job_order_ids' => ['required', 'array', 'min:1', 'max:100'],
-            'job_order_ids.*' => ['required', 'integer', 'distinct', 'exists:job_orders,id'],
+            'invoice_ids' => ['required', 'array', 'min:1', 'max:100'],
+            'invoice_ids.*' => [
+                'required',
+                'integer',
+                'distinct',
+                Rule::exists('invoices', 'id')
+                    ->where('tipe', 'services')
+                    ->where('status', 'paid')
+                    ->whereNull('deleted_at'),
+            ],
             'queue_type' => ['required', 'in:after_service,reminder,all'],
         ], [
-            'job_order_ids.required' => 'Pilih minimal satu Work Order.',
-            'job_order_ids.max' => 'Maksimal 100 Work Order dapat dikirim sekaligus.',
+            'invoice_ids.required' => 'Pilih minimal satu Invoice.',
+            'invoice_ids.max' => 'Maksimal 100 Invoice dapat dikirim sekaligus.',
         ]);
 
-        $jobOrders = JobOrder::with(['customerVehicle.customer', 'customerVehicle.vehicle'])
-            ->whereIn('id', $validated['job_order_ids'])
+        $invoices = Invoice::with(['customer', 'jobOrder.customerVehicle.customer', 'jobOrder.customerVehicle.vehicle'])
+            ->where('tipe', 'services')
+            ->where('status', 'paid')
+            ->whereHas('jobOrder')
+            ->whereIn('id', $validated['invoice_ids'])
             ->get();
+
+        if ($invoices->isEmpty()) {
+            return redirect()->route('reminders.index')
+                ->with('error', 'Tidak ada Invoice Service yang valid untuk dikirim.');
+        }
 
         $types = match ($validated['queue_type']) {
             'after_service' => ['After Service'],
@@ -41,7 +61,7 @@ class ReminderController extends Controller
 
         $sent = 0;
         foreach ($types as $type) {
-            if ($webhook->sendJobOrders($jobOrders, $type)) {
+            if ($webhook->sendInvoices($invoices, $type)) {
                 $sent++;
             }
         }

@@ -68,7 +68,7 @@ class JobOrder extends Model
     public function invoice()
     {
         return $this->hasOne(Invoice::class, 'reference_id', 'id')
-            ->where('tipe', 'service');
+            ->where('tipe', 'services');
     }
 
     public function followUp()

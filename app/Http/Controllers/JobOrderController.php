@@ -87,9 +87,11 @@ class JobOrderController extends Controller
                     $btn .= '<a href="' . route('job-orders.show', $row->id) . '" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg">';
                     $btn .= '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>';
                     $btn .= '</a>';
-                    $btn .= '<a href="' . route('job-orders.edit', $row->id) . '" class="p-2 text-green-600 hover:bg-green-50 rounded-lg">';
-                    $btn .= '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>';
-                    $btn .= '</a>';
+                    if (!in_array($row->status, ['completed', 'cancelled', 'estimation'], true)) {
+                        $btn .= '<a href="' . route('job-orders.edit', $row->id) . '" class="p-2 text-green-600 hover:bg-green-50 rounded-lg">';
+                        $btn .= '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>';
+                        $btn .= '</a>';
+                    }
 
                     if ($row->status != 'completed' && $row->status != 'progress') {
                         $btn .= '<button type="button" data-id="' . $row->id . '" data-name="' . $row->unique_id . '"class="delete-jo p-2 text-red-600 hover:bg-green-50 rounded-lg">';
@@ -315,6 +317,11 @@ class JobOrderController extends Controller
 
     public function edit(JobOrder $jobOrder)
     {
+        if ($this->isLocked($jobOrder)) {
+            return redirect()->route('job-orders.show', $jobOrder->id)
+                ->with('error', 'Work Order yang sudah selesai atau dibatalkan tidak dapat diedit.');
+        }
+
         $jobOrder->load(['orderItems.product', 'breakdowns', 'customerVehicle', 'customerVehicle.customer', 'customerVehicle.vehicle']);
         $customerVehicles = CustomerVehicle::with(['customer', 'vehicle'])->get();
         $products = Product::all();
@@ -342,6 +349,10 @@ class JobOrderController extends Controller
 
     public function update(Request $request, JobOrder $jobOrder)
     {
+        if ($this->isLocked($jobOrder)) {
+            return redirect()->route('job-orders.show', $jobOrder->id)
+                ->with('error', 'Work Order yang sudah selesai atau dibatalkan tidak dapat diedit.');
+        }
 
         $validated = $this->validateRequest($request);
 
@@ -532,6 +543,12 @@ class JobOrderController extends Controller
 
     public function deleteProduct($id, $joID)
     {
+        $jobOrder = JobOrder::findOrFail($joID);
+        if ($this->isLocked($jobOrder)) {
+            return redirect()->route('job-orders.show', $jobOrder->id)
+                ->with('error', 'Work Order yang sudah selesai atau dibatalkan tidak dapat diedit.');
+        }
+
         OrderItem::destroy($id);
         return redirect()->route('job-orders.edit', $joID);
     }
@@ -563,6 +580,11 @@ class JobOrderController extends Controller
 
 
 
+    private function isLocked(JobOrder $jobOrder): bool
+    {
+        return in_array($jobOrder->status, ['completed', 'cancelled'], true);
+    }
+
     private function calculateTotal($subtotal, $diskonUnit, $diskonValue)
     {
         if (!$diskonUnit || !$diskonValue) {
@@ -578,6 +600,11 @@ class JobOrderController extends Controller
 
     public function deleteItems(Request $request, JobOrder $jobOrder)
     {
+        if ($this->isLocked($jobOrder)) {
+            return redirect()->back()
+                ->with('error', 'Work Order yang sudah selesai atau dibatalkan tidak dapat diedit.');
+        }
+
         $request->validate([
             'items' => 'required|array',
             'items.*' => 'exists:order_items,id,order_id,' . $jobOrder->id
@@ -631,6 +658,10 @@ class JobOrderController extends Controller
     public function deleteBreakdowns(Request $request, $id)
     {
         $jobOrder = JobOrder::findOrFail($id);
+        if ($this->isLocked($jobOrder)) {
+            return redirect()->back()
+                ->with('error', 'Work Order yang sudah selesai atau dibatalkan tidak dapat diedit.');
+        }
 
         // Validate request
         $request->validate([

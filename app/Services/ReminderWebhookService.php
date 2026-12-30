@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Invoice;
 use App\Models\JobOrder;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -31,6 +32,44 @@ class ReminderWebhookService
         }
 
         return $this->sendPayloads($payloads, $type, $logContext);
+    }
+
+    public function sendInvoices(
+        iterable $invoices,
+        string $type,
+        string $logContext = 'Webhook reminder failed'
+    ): bool {
+        $payloads = [];
+        foreach ($invoices as $invoice) {
+            $payloads[] = $this->makeInvoicePayload($invoice);
+        }
+
+        return $this->sendPayloads($payloads, $type, $logContext);
+    }
+
+    private function makeInvoicePayload(Invoice $invoice): array
+    {
+        $invoice->loadMissing([
+            'customer',
+            'jobOrder.customerVehicle.customer',
+            'jobOrder.customerVehicle.vehicle',
+        ]);
+
+        $jobOrder = $invoice->jobOrder;
+        $customerVehicle = $jobOrder?->customerVehicle;
+        $customer = $customerVehicle?->customer;
+        $vehicle = $customerVehicle?->vehicle;
+
+        return [
+            'no_wo' => $jobOrder?->unique_id ?? '',
+            'nama_customer' => $invoice->customer_name ?: ($customer?->name ?? ''),
+            'whatsapp' => $invoice->customer?->phone ?? $customerVehicle?->customer?->phone,
+            'kendaraan' => $vehicle ? "{$vehicle->merk} {$vehicle->tipe}" : '',
+            'nomor_polisi' => $vehicle?->no_pol ?? '',
+            'tanggal_service' => $invoice->date?->format('d/m/Y')
+                ?? $invoice->created_at?->format('d/m/Y'),
+            'paket_service' => $jobOrder?->notes ?? '',
+        ];
     }
 
     private function makeJobOrderPayload(

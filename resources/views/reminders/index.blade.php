@@ -1,6 +1,6 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Reminder Work Order')
+@section('title', 'Reminder Invoice Service')
 
 @section('content')
     <div class="">
@@ -16,8 +16,8 @@
         <div class="bg-gray-800 rounded-lg shadow overflow-hidden">
             <div class="p-4 sm:p-6 border-b border-gray-700 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h1 class="text-xl font-semibold text-white">Reminder Work Order</h1>
-                    <p class="text-sm text-gray-400 mt-1">Pilih Work Order untuk dimasukkan ke antrean pengiriman reminder.</p>
+                    <h1 class="text-xl font-semibold text-white">Reminder Invoice Service</h1>
+                    <p class="text-sm text-gray-400 mt-1">Pilih Invoice Service yang sudah dibayar (paid) untuk dimasukkan ke antrean pengiriman reminder.</p>
                 </div>
                 <div class="text-sm text-gray-300">
                     Terpilih: <span id="selected-count" class="font-semibold text-white">0</span> / 100
@@ -61,33 +61,36 @@
                         <thead class="text-xs uppercase bg-gray-700 text-gray-300">
                             <tr>
                                 <th scope="col" class="px-4 py-3">Pilih</th>
+                                <th scope="col" class="px-4 py-3">No. Invoice</th>
                                 <th scope="col" class="px-4 py-3">Nomor WO</th>
                                 <th scope="col" class="px-4 py-3">Pelanggan</th>
                                 <th scope="col" class="px-4 py-3">Kendaraan</th>
-                                <th scope="col" class="px-4 py-3">Tanggal servis</th>
+                                <th scope="col" class="px-4 py-3">Tanggal Invoice</th>
                                 <th scope="col" class="px-4 py-3">Status</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-700">
-                            @forelse ($jobOrders as $jobOrder)
+                            @forelse ($invoices as $invoice)
                                 @php
-                                    $customerVehicle = $jobOrder->customerVehicle;
+                                    $jobOrder = $invoice->jobOrder;
+                                    $customerVehicle = $jobOrder?->customerVehicle;
                                     $vehicle = $customerVehicle?->vehicle;
                                 @endphp
                                 <tr class="hover:bg-gray-700/50">
                                     <td class="px-4 py-3">
-                                        <input type="checkbox" class="job-order-checkbox rounded border-gray-500 bg-gray-700 text-blue-600 focus:ring-blue-500"
-                                            value="{{ $jobOrder->id }}" aria-label="Pilih {{ $jobOrder->unique_id }}">
+                                        <input type="checkbox" class="invoice-checkbox rounded border-gray-500 bg-gray-700 text-blue-600 focus:ring-blue-500"
+                                            value="{{ $invoice->id }}" aria-label="Pilih {{ $invoice->unique_id }}">
                                     </td>
-                                    <td class="px-4 py-3 font-medium text-white whitespace-nowrap">{{ $jobOrder->unique_id }}</td>
-                                    <td class="px-4 py-3">{{ $customerVehicle?->customer?->name ?? '—' }}</td>
+                                    <td class="px-4 py-3 font-medium text-white whitespace-nowrap">{{ $invoice->unique_id }}</td>
+                                    <td class="px-4 py-3 whitespace-nowrap">{{ $jobOrder?->unique_id ?? '—' }}</td>
+                                    <td class="px-4 py-3">{{ $invoice->customer_name ?: ($invoice->customer?->name ?? '—') }}</td>
                                     <td class="px-4 py-3">{{ $vehicle ? $vehicle->merk . ' ' . $vehicle->tipe . ' · ' . $vehicle->no_pol : '—' }}</td>
-                                    <td class="px-4 py-3 whitespace-nowrap">{{ $jobOrder->service_at?->format('d/m/Y') ?? '—' }}</td>
-                                    <td class="px-4 py-3">{{ ucfirst($jobOrder->status) }}</td>
+                                    <td class="px-4 py-3 whitespace-nowrap">{{ $invoice->date?->format('d/m/Y') ?? '—' }}</td>
+                                    <td class="px-4 py-3">{{ ucfirst($invoice->status) }}</td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="px-4 py-10 text-center text-gray-400">Belum ada Work Order.</td>
+                                    <td colspan="7" class="px-4 py-10 text-center text-gray-400">Belum ada Invoice Service yang sudah dibayar.</td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -95,8 +98,8 @@
                 </div>
 
                 <div class="p-4 border-t border-gray-700 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <p class="text-sm text-gray-400">Menampilkan {{ $jobOrders->firstItem() ?? 0 }}–{{ $jobOrders->lastItem() ?? 0 }} dari {{ $jobOrders->total() }} Work Order</p>
-                    <div>{{ $jobOrders->links() }}</div>
+                    <p class="text-sm text-gray-400">Menampilkan {{ $invoices->firstItem() ?? 0 }}–{{ $invoices->lastItem() ?? 0 }} dari {{ $invoices->total() }} Invoice</p>
+                    <div>{{ $invoices->links() }}</div>
                 </div>
             </form>
         </div>
@@ -106,8 +109,8 @@
 @push('scripts')
     <script>
         (() => {
-            const storageKey = 'bengkel.reminder.job-order-selection';
-            const checkboxes = [...document.querySelectorAll('.job-order-checkbox')];
+            const storageKey = 'bengkel.reminder.invoice-selection';
+            const checkboxes = [...document.querySelectorAll('.invoice-checkbox')];
             const selectedCount = document.getElementById('selected-count');
             const sendButton = document.getElementById('send-reminders');
             const queueMenu = document.getElementById('reminder-queue-menu');
@@ -188,11 +191,11 @@
                     event.preventDefault();
                     return;
                 }
-                form.querySelectorAll('input[name="job_order_ids[]"]').forEach(input => input.remove());
+                form.querySelectorAll('input[name="invoice_ids[]"]').forEach(input => input.remove());
                 [...selected].forEach(id => {
                     const input = document.createElement('input');
                     input.type = 'hidden';
-                    input.name = 'job_order_ids[]';
+                    input.name = 'invoice_ids[]';
                     input.value = id;
                     form.appendChild(input);
                 });

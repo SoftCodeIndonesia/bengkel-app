@@ -46,6 +46,11 @@ class Invoice extends Model
         }
     }
 
+    public function jobOrder()
+    {
+        return $this->belongsTo(JobOrder::class, 'reference_id');
+    }
+
     protected static function boot()
     {
         parent::boot();

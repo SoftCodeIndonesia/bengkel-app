@@ -20,6 +20,7 @@
                             'bg-green-500 dark:bg-green-600 dark:hover:bg-green-700 dark:focus:ring-green-800',
                         'cancelled' => 'bg-red-500',
                     ];
+                    $isEditable = !in_array($jobOrder->status, ['estimation', 'completed', 'cancelled'], true);
                 @endphp
 
                 <button id="dropdownDefaultButton" data-dropdown-toggle="dropdown"
@@ -44,7 +45,7 @@
 
 
 
-                @if ($jobOrder->status != 'estimation' && $jobOrder->status != 'completed' && $jobOrder->status != 'cancelled')
+                @if ($isEditable)
                     <a href="{{ route('job-orders.edit', $jobOrder->id) }}"
                         class="text-white mb-2 sm:mb-0 bg-yellow-600 hover:bg-yellow-700 px-4 py-2 rounded-lg flex items-center ">
                         <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -164,27 +165,39 @@
             <div class="bg-gray-700 p-4 rounded-lg border border-gray-600 mb-6">
                 <div class="flex justify-between items-center mb-4">
                     <h3 class="text-lg font-medium text-white">Deskripsi Kerusakan</h3>
-                    <button id="delete-selected-breakdowns"
-                        class="hidden bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-sm">
-                        Hapus Deskripsi Terpilih
-                    </button>
+                    @if ($isEditable)
+                        <button id="delete-selected-breakdowns"
+                            class="hidden bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-sm">
+                            Hapus Deskripsi Terpilih
+                        </button>
+                    @endif
                 </div>
 
                 @if ($jobOrder->breakdowns->count() > 0)
-                    <form id="delete-breakdowns-form" action="{{ route('job-orders.delete-breakdowns', $jobOrder->id) }}"
-                        method="POST">
-                        @csrf
-                        @method('DELETE')
+                    @if ($isEditable)
+                        <form id="delete-breakdowns-form" action="{{ route('job-orders.delete-breakdowns', $jobOrder->id) }}"
+                            method="POST">
+                            @csrf
+                            @method('DELETE')
+                            <ul class="space-y-2 pl-4">
+                                @foreach ($jobOrder->breakdowns as $breakdown)
+                                    <li class="text-white flex items-center">
+                                        <input type="checkbox" name="breakdowns[]" value="{{ $breakdown->id }}"
+                                            class="breakdown-checkbox mr-3 rounded border-gray-300 text-blue-600 shadow-sm focus:border-blue-300 focus:ring focus:ring-blue-200 focus:ring-opacity-50">
+                                        {{ $breakdown->name }}
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </form>
+                    @else
                         <ul class="space-y-2 pl-4">
                             @foreach ($jobOrder->breakdowns as $breakdown)
                                 <li class="text-white flex items-center">
-                                    <input type="checkbox" name="breakdowns[]" value="{{ $breakdown->id }}"
-                                        class="breakdown-checkbox mr-3 rounded border-gray-300 text-blue-600 shadow-sm focus:border-blue-300 focus:ring focus:ring-blue-200 focus:ring-opacity-50">
                                     {{ $breakdown->name }}
                                 </li>
                             @endforeach
                         </ul>
-                    </form>
+                    @endif
                 @else
                     <p class="text-gray-400">Tidak ada data breakdown pemeriksaan</p>
                 @endif
@@ -202,10 +215,12 @@
             <div class="bg-gray-700 p-4 rounded-lg border border-gray-600 mb-6">
                 <div class="flex justify-between items-center mb-4">
                     <h3 class="text-lg font-medium text-white">Sparepart/Jasa</h3>
-                    <button id="delete-selected"
-                        class="hidden bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-sm">
-                        Hapus Item Terpilih
-                    </button>
+                    @if ($isEditable)
+                        <button id="delete-selected"
+                            class="hidden bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-sm">
+                            Hapus Item Terpilih
+                        </button>
+                    @endif
                 </div>
                 <div class="overflow-x-auto">
                     <form id="delete-items-form" action="{{ route('job-orders.delete-items', $jobOrder->id) }}"
@@ -215,10 +230,12 @@
                         <table class="w-full text-sm text-left text-gray-400">
                             <thead class="text-xs uppercase bg-gray-600 text-gray-300">
                                 <tr>
-                                    <th class="px-4 py-3 w-10">
-                                        <input type="checkbox" id="select-all"
-                                            class="rounded border-gray-300 text-blue-600 shadow-sm focus:border-blue-300 focus:ring focus:ring-blue-200 focus:ring-opacity-50">
-                                    </th>
+                                    @if ($isEditable)
+                                        <th class="px-4 py-3 w-10">
+                                            <input type="checkbox" id="select-all"
+                                                class="rounded border-gray-300 text-blue-600 shadow-sm focus:border-blue-300 focus:ring focus:ring-blue-200 focus:ring-opacity-50">
+                                        </th>
+                                    @endif
                                     <th class="px-4 py-3">No</th>
                                     <th class="px-4 py-3">Sparepart/Jasa</th>
                                     <th class="px-4 py-3">Kategori</th>
@@ -236,10 +253,12 @@
                                 @foreach ($jobOrder->orderItems as $item)
                                     @if ($item->product->tipe != 'jasa')
                                         <tr class="border-b border-gray-600">
-                                            <td class="px-4 py-3">
-                                                <input type="checkbox" name="items[]" value="{{ $item->id }}"
-                                                    class="item-checkbox rounded border-gray-300 text-blue-600 shadow-sm focus:border-blue-300 focus:ring focus:ring-blue-200 focus:ring-opacity-50">
-                                            </td>
+                                            @if ($isEditable)
+                                                <td class="px-4 py-3">
+                                                    <input type="checkbox" name="items[]" value="{{ $item->id }}"
+                                                        class="item-checkbox rounded border-gray-300 text-blue-600 shadow-sm focus:border-blue-300 focus:ring focus:ring-blue-200 focus:ring-opacity-50">
+                                                </td>
+                                            @endif
                                             <td class="px-4 py-3">{{ $index }}</td>
                                             <td class="px-4 py-3">{{ $item->product->name }}</td>
                                             <td class="px-4 py-3">{{ $item->product->tipe }}</td>
@@ -264,10 +283,12 @@
                                 @foreach ($jobOrder->orderItems as $item)
                                     @if ($item->product->tipe == 'jasa')
                                         <tr class="border-b border-gray-600">
-                                            <td class="px-4 py-3">
-                                                <input type="checkbox" name="items[]" value="{{ $item->id }}"
-                                                    class="item-checkbox rounded border-gray-300 text-blue-600 shadow-sm focus:border-blue-300 focus:ring focus:ring-blue-200 focus:ring-opacity-50">
-                                            </td>
+                                            @if ($isEditable)
+                                                <td class="px-4 py-3">
+                                                    <input type="checkbox" name="items[]" value="{{ $item->id }}"
+                                                        class="item-checkbox rounded border-gray-300 text-blue-600 shadow-sm focus:border-blue-300 focus:ring focus:ring-blue-200 focus:ring-opacity-50">
+                                                </td>
+                                            @endif
                                             <td class="px-4 py-3">{{ $index }}</td>
                                             <td class="px-4 py-3">{{ $item->product->name }}</td>
                                             <td class="px-4 py-3">Jasa</td>

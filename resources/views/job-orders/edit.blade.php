@@ -1101,9 +1101,6 @@
                     .val()));
             });
 
-            // Set default date to today
-            document.getElementById('service_at').value = new Date().toISOString().slice(0, 16);
-
             var table = $('#product-table-list').DataTable({
                 processing: true,
                 serverSide: true,
