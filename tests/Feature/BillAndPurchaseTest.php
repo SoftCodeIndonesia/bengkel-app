@@ -531,4 +531,17 @@ class BillAndPurchaseTest extends TestCase
             'total' => 200000,
         ]);
     }
+
+    public function test_migration_000009_adds_and_drops_deleted_at_on_purchase_items(): void
+    {
+        $migration = require database_path('migrations/2026_12_31_000009_add_deleted_at_to_purchase_items_table.php');
+
+        $this->assertTrue(\Illuminate\Support\Facades\Schema::hasColumn('purchase_items', 'deleted_at'));
+        $migration->down();
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('purchase_items', 'deleted_at'));
+
+        // Re-running up() restores the missing column cleanly.
+        $migration->up();
+        $this->assertTrue(\Illuminate\Support\Facades\Schema::hasColumn('purchase_items', 'deleted_at'));
+    }
 }
