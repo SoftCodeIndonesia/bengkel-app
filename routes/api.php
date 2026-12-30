@@ -99,6 +99,42 @@ Route::get('/products/search', function (Request $request) {
 
     return response()->json($products);
 })->name('api.product.search');
+
+Route::get('/sublet-catalog', function (Request $request) {
+    $query = trim((string) $request->input('q', ''));
+
+    $rows = \App\Models\SubletServiceVendor::with(['product', 'supplier'])
+        ->whereHas('product', function ($q) {
+            $q->where('tipe', 'sublet');
+        })
+        ->whereHas('supplier', function ($q) {
+            $q->whereIn('type', ['sublet', 'both']);
+        })
+        ->when($query !== '', function ($q) use ($query) {
+            $q->where(function ($sub) use ($query) {
+                $sub->whereHas('product', fn ($p) => $p->where('name', 'like', "%{$query}%"))
+                    ->orWhereHas('supplier', fn ($s) => $s->where('name', 'like', "%{$query}%"));
+            });
+        })
+        ->get()
+        ->sortBy(fn ($row) => strtolower(($row->product->name ?? '') . '|' . ($row->supplier->name ?? '')))
+        ->values()
+        ->map(function ($row) {
+            return [
+                'id' => $row->id,
+                'product_id' => $row->product_id,
+                'service_name' => $row->product->name ?? '',
+                'supplier_id' => $row->supplier_id,
+                'supplier_name' => $row->supplier->name ?? '',
+                'vendor_cost' => (float) $row->vendor_cost,
+                'selling_price' => (float) $row->selling_price,
+                'profit' => (float) $row->profit,
+                'notes' => $row->notes ?? '',
+            ];
+        });
+
+    return response()->json($rows);
+})->name('api.sublet-catalog');
 Route::get('/products/list', [App\Http\Controllers\Api\ProductController::class, 'productList'])->name('api.product.list');
 
 Route::post('/products/bulk-delete', [ProductController::class, 'bulkDelete'])->name('products.bulk-delete');

@@ -336,6 +336,7 @@ class WorkshopBugFixesTest extends TestCase
             $table->id();
             $table->unsignedBigInteger('job_order_id');
             $table->unsignedBigInteger('supplier_id');
+            $table->unsignedBigInteger('product_id')->nullable();
             $table->string('service_name');
             $table->text('description')->nullable();
             $table->decimal('quantity', 10, 2)->default(1);
@@ -348,6 +349,17 @@ class WorkshopBugFixesTest extends TestCase
             $table->string('status', 20)->default('pending');
             $table->timestamps();
             $table->softDeletes();
+        });
+
+        Schema::create('sublet_service_vendors', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('product_id');
+            $table->unsignedBigInteger('supplier_id');
+            $table->decimal('vendor_cost', 15, 2)->default(0);
+            $table->decimal('selling_price', 15, 2)->default(0);
+            $table->string('notes')->nullable();
+            $table->timestamps();
+            $table->unique(['product_id', 'supplier_id']);
         });
 
         Schema::create('bills', function (Blueprint $table) {

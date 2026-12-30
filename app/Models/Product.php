@@ -39,6 +39,23 @@ class Product extends Model
         return $this->hasMany(SalesItem::class);
     }
 
+    public function subletVendors()
+    {
+        return $this->hasMany(SubletServiceVendor::class, 'product_id');
+    }
+
+    public function vendors()
+    {
+        return $this->belongsToMany(Supplier::class, 'sublet_service_vendors', 'product_id', 'supplier_id')
+            ->withPivot(['vendor_cost', 'selling_price', 'notes'])
+            ->withTimestamps();
+    }
+
+    public function isSublet(): bool
+    {
+        return $this->tipe === 'sublet';
+    }
+
     public function getTotalSoldAttribute()
     {
         $jobOrdersCount = $this->orderItems()

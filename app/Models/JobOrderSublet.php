@@ -13,6 +13,7 @@ class JobOrderSublet extends Model
     protected $fillable = [
         'job_order_id',
         'supplier_id',
+        'product_id',
         'service_name',
         'description',
         'quantity',
@@ -66,6 +67,11 @@ class JobOrderSublet extends Model
     public function supplier()
     {
         return $this->belongsTo(Supplier::class);
+    }
+
+    public function product()
+    {
+        return $this->belongsTo(Product::class);
     }
 
     public function billItems()

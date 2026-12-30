@@ -18,25 +18,21 @@ class JobOrderSubletController extends Controller
         }
 
         $validated = $this->validateSublet($request);
-        $pricing = JobOrderSublet::calculatePricing(
-            (float) $validated['quantity'],
-            (float) $validated['vendor_cost'],
-            $validated['markup_type'],
-            (float) $validated['markup_value']
-        );
+        $pricingData = $this->computePricingPayload($request, $validated);
 
-        DB::transaction(function () use ($jobOrder, $validated, $pricing) {
+        DB::transaction(function () use ($jobOrder, $validated, $pricingData) {
             $jobOrder->sublets()->create([
                 'supplier_id' => $validated['supplier_id'],
+                'product_id' => $validated['product_id'] ?? null,
                 'service_name' => $validated['service_name'],
                 'description' => $validated['description'] ?? null,
                 'quantity' => $validated['quantity'],
                 'vendor_cost' => $validated['vendor_cost'],
-                'vendor_total' => $pricing['vendor_total'],
-                'markup_type' => $validated['markup_type'],
-                'markup_value' => $validated['markup_value'],
-                'selling_price' => $pricing['selling_price'],
-                'profit' => $pricing['profit'],
+                'vendor_total' => $pricingData['vendor_total'],
+                'markup_type' => $pricingData['markup_type'],
+                'markup_value' => $pricingData['markup_value'],
+                'selling_price' => $pricingData['selling_price'],
+                'profit' => $pricingData['profit'],
                 'status' => $validated['status'] ?? 'pending',
             ]);
 
@@ -70,25 +66,21 @@ class JobOrderSubletController extends Controller
             }
         }
 
-        $pricing = JobOrderSublet::calculatePricing(
-            (float) $validated['quantity'],
-            (float) $validated['vendor_cost'],
-            $validated['markup_type'],
-            (float) $validated['markup_value']
-        );
+        $pricingData = $this->computePricingPayload($request, $validated);
 
-        DB::transaction(function () use ($sublet, $jobOrder, $validated, $pricing, $newStatus) {
+        DB::transaction(function () use ($sublet, $jobOrder, $validated, $pricingData, $newStatus) {
             $sublet->update([
                 'supplier_id' => $validated['supplier_id'],
+                'product_id' => $validated['product_id'] ?? $sublet->product_id,
                 'service_name' => $validated['service_name'],
                 'description' => $validated['description'] ?? null,
                 'quantity' => $validated['quantity'],
                 'vendor_cost' => $validated['vendor_cost'],
-                'vendor_total' => $pricing['vendor_total'],
-                'markup_type' => $validated['markup_type'],
-                'markup_value' => $validated['markup_value'],
-                'selling_price' => $pricing['selling_price'],
-                'profit' => $pricing['profit'],
+                'vendor_total' => $pricingData['vendor_total'],
+                'markup_type' => $pricingData['markup_type'],
+                'markup_value' => $pricingData['markup_value'],
+                'selling_price' => $pricingData['selling_price'],
+                'profit' => $pricingData['profit'],
                 'status' => $newStatus,
             ]);
 
@@ -123,20 +115,71 @@ class JobOrderSubletController extends Controller
 
     private function validateSublet(Request $request): array
     {
-        return $request->validate([
+        $hasDirectSellingPrice = $request->has('unit_selling_price')
+            && $request->input('unit_selling_price') !== null
+            && $request->input('unit_selling_price') !== '';
+
+        $rules = [
             'supplier_id' => [
                 'required',
                 Rule::exists('suppliers', 'id')->whereIn('type', ['sublet', 'both']),
             ],
+            'product_id' => 'nullable|exists:products,id',
             'service_name' => 'required|string|max:255',
             'description' => 'nullable|string',
             'quantity' => 'required|numeric|gt:0',
             'vendor_cost' => 'required|numeric|min:0',
-            'markup_type' => 'required|in:nominal,percentage',
-            'markup_value' => 'required|numeric|min:0',
             'status' => 'nullable|in:pending,in_progress,completed,cancelled',
-        ], [
+        ];
+
+        if ($hasDirectSellingPrice) {
+            $rules['unit_selling_price'] = 'required|numeric|min:0';
+            $rules['markup_type'] = 'nullable|in:nominal,percentage';
+            $rules['markup_value'] = 'nullable|numeric|min:0';
+        } else {
+            $rules['markup_type'] = 'required|in:nominal,percentage';
+            $rules['markup_value'] = 'required|numeric|min:0';
+        }
+
+        return $request->validate($rules, [
             'supplier_id.exists' => 'Vendor sublet harus bertipe Vendor Sublet atau Keduanya.',
+        ]);
+    }
+
+    private function computePricingPayload(Request $request, array $validated): array
+    {
+        $hasDirectSellingPrice = $request->has('unit_selling_price')
+            && $request->input('unit_selling_price') !== null
+            && $request->input('unit_selling_price') !== '';
+
+        $qty = (float) $validated['quantity'];
+        $vendorCost = (float) $validated['vendor_cost'];
+
+        if ($hasDirectSellingPrice) {
+            $unitSellingPrice = (float) $validated['unit_selling_price'];
+            $vendorTotal = round($qty * $vendorCost, 2);
+            $sellingPrice = round($qty * $unitSellingPrice, 2);
+            $profit = round($sellingPrice - $vendorTotal, 2);
+
+            return [
+                'vendor_total' => $vendorTotal,
+                'selling_price' => $sellingPrice,
+                'profit' => $profit,
+                'markup_type' => 'nominal',
+                'markup_value' => $profit,
+            ];
+        }
+
+        $pricing = JobOrderSublet::calculatePricing(
+            $qty,
+            $vendorCost,
+            $validated['markup_type'],
+            (float) $validated['markup_value']
+        );
+
+        return array_merge($pricing, [
+            'markup_type' => $validated['markup_type'],
+            'markup_value' => (float) $validated['markup_value'],
         ]);
     }
 

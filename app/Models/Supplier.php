@@ -46,4 +46,16 @@ class Supplier extends Model
     {
         return $this->hasMany(Bill::class);
     }
+
+    public function subletServiceVendors()
+    {
+        return $this->hasMany(SubletServiceVendor::class);
+    }
+
+    public function subletServices()
+    {
+        return $this->belongsToMany(Product::class, 'sublet_service_vendors', 'supplier_id', 'product_id')
+            ->withPivot(['vendor_cost', 'selling_price', 'notes'])
+            ->withTimestamps();
+    }
 }

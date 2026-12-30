@@ -20,6 +20,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use App\Http\Controllers\Controller;
 use App\Models\ServicePackage;
+use App\Models\SubletServiceVendor;
 use App\Models\Supply;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -120,8 +121,9 @@ class JobOrderController extends Controller
     {
         $packages = ServicePackage::all();
         $subletVendors = Supplier::sublet()->orderBy('name')->get();
+        $subletCatalog = $this->getSubletCatalog();
 
-        return view('job-orders.create', compact('packages', 'subletVendors'));
+        return view('job-orders.create', compact('packages', 'subletVendors', 'subletCatalog'));
     }
 
     protected function validateRequest(Request $request)
@@ -335,6 +337,7 @@ class JobOrderController extends Controller
         $customerVehicles = CustomerVehicle::with(['customer', 'vehicle'])->get();
         $products = Product::all();
         $subletVendors = Supplier::sublet()->orderBy('name')->get();
+        $subletCatalog = $this->getSubletCatalog();
 
         // dd($jobOrder);
 
@@ -356,7 +359,7 @@ class JobOrderController extends Controller
 
         $total_sublet = $jobOrder->sublets->where('status', '!=', 'cancelled')->sum('selling_price');
 
-        return view('job-orders.edit', compact('jobOrder', 'customerVehicles', 'products', 'subletVendors', 'total_sparepart', 'total_service', 'total_sublet', 'total_diskon'));
+        return view('job-orders.edit', compact('jobOrder', 'customerVehicles', 'products', 'subletVendors', 'subletCatalog', 'total_sparepart', 'total_service', 'total_sublet', 'total_diskon'));
     }
 
     public function update(Request $request, JobOrder $jobOrder)
@@ -621,19 +624,33 @@ class JobOrderController extends Controller
                 continue;
             }
 
-            $validator = Validator::make($row, [
+            $hasDirectSellingPrice = array_key_exists('unit_selling_price', $row)
+                && $row['unit_selling_price'] !== null
+                && $row['unit_selling_price'] !== '';
+
+            $rules = [
                 'supplier_id' => [
                     'required',
                     Rule::exists('suppliers', 'id')->whereIn('type', ['sublet', 'both']),
                 ],
+                'product_id' => 'nullable|exists:products,id',
                 'service_name' => 'required|string|max:255',
                 'description' => 'nullable|string',
                 'quantity' => 'required|numeric|gt:0',
                 'vendor_cost' => 'required|numeric|min:0',
-                'markup_type' => 'required|in:nominal,percentage',
-                'markup_value' => 'required|numeric|min:0',
                 'status' => 'nullable|in:pending,in_progress,completed,cancelled',
-            ], [
+            ];
+
+            if ($hasDirectSellingPrice) {
+                $rules['unit_selling_price'] = 'required|numeric|min:0';
+                $rules['markup_type'] = 'nullable|in:nominal,percentage';
+                $rules['markup_value'] = 'nullable|numeric|min:0';
+            } else {
+                $rules['markup_type'] = 'required|in:nominal,percentage';
+                $rules['markup_value'] = 'required|numeric|min:0';
+            }
+
+            $validator = Validator::make($row, $rules, [
                 'supplier_id.exists' => 'Vendor sublet harus bertipe Vendor Sublet atau Keduanya.',
             ]);
 
@@ -646,22 +663,37 @@ class JobOrderController extends Controller
             }
 
             $validated = $validator->validated();
-            $pricing = JobOrderSublet::calculatePricing(
-                (float) $validated['quantity'],
-                (float) $validated['vendor_cost'],
-                $validated['markup_type'],
-                (float) $validated['markup_value']
-            );
+            $qty = (float) $validated['quantity'];
+            $vendorCost = (float) $validated['vendor_cost'];
+
+            if ($hasDirectSellingPrice) {
+                $unitSellingPrice = (float) $validated['unit_selling_price'];
+                $vendorTotal = round($qty * $vendorCost, 2);
+                $sellingPrice = round($qty * $unitSellingPrice, 2);
+                $profit = round($sellingPrice - $vendorTotal, 2);
+                $markupType = 'nominal';
+                $markupValue = $profit;
+                $pricing = [
+                    'vendor_total' => $vendorTotal,
+                    'selling_price' => $sellingPrice,
+                    'profit' => $profit,
+                ];
+            } else {
+                $markupType = $validated['markup_type'];
+                $markupValue = (float) $validated['markup_value'];
+                $pricing = JobOrderSublet::calculatePricing($qty, $vendorCost, $markupType, $markupValue);
+            }
 
             $payload = [
                 'supplier_id' => $validated['supplier_id'],
+                'product_id' => $validated['product_id'] ?? null,
                 'service_name' => $validated['service_name'],
                 'description' => $validated['description'] ?? null,
-                'quantity' => $validated['quantity'],
-                'vendor_cost' => $validated['vendor_cost'],
+                'quantity' => $qty,
+                'vendor_cost' => $vendorCost,
                 'vendor_total' => $pricing['vendor_total'],
-                'markup_type' => $validated['markup_type'],
-                'markup_value' => $validated['markup_value'],
+                'markup_type' => $markupType,
+                'markup_value' => $markupValue,
                 'selling_price' => $pricing['selling_price'],
                 'profit' => $pricing['profit'],
                 'status' => $validated['status'] ?? 'pending',
@@ -692,6 +724,16 @@ class JobOrderController extends Controller
 
             $sublet->update($payload);
         }
+    }
+
+    private function getSubletCatalog()
+    {
+        return SubletServiceVendor::with(['product', 'supplier'])
+            ->whereHas('product', fn ($q) => $q->where('tipe', 'sublet'))
+            ->whereHas('supplier', fn ($q) => $q->whereIn('type', ['sublet', 'both']))
+            ->get()
+            ->sortBy(fn ($row) => strtolower(($row->product->name ?? '') . '|' . ($row->supplier->name ?? '')))
+            ->values();
     }
 
     private function isLocked(JobOrder $jobOrder): bool

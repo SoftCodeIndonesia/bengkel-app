@@ -36,6 +36,7 @@ class SupplierAndSubletTest extends TestCase
         'database/migrations/2026_12_31_000004_create_job_order_sublets_table.php',
         'database/migrations/2026_12_31_000005_create_bills_and_bill_items_tables.php',
         'database/migrations/2026_12_31_000006_create_payment_terms_and_cash_transactions_tables.php',
+        'database/migrations/2026_12_31_000007_create_sublet_service_catalog_tables.php',
     ];
 
     protected function setUp(): void
