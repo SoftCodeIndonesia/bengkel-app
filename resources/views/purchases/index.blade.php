@@ -59,8 +59,9 @@
             @php
                 $statusText = [
                     'draft' => 'Draft',
-                    'unpaid' => 'Belum Lunas',
-                    'paid' => 'Lunas',
+                    'ordered' => 'Dipesan',
+                    'received' => 'Diterima',
+                    'cancelled' => 'Dibatalkan',
                 ];
             @endphp
             <select name="status" id="status"

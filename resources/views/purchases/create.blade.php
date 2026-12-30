@@ -179,21 +179,15 @@
                 </div>
 
                 <div>
-                    <label for="status" class="block mb-2 text-sm font-medium text-gray-300">Status <span
+                    <label for="status" class="block mb-2 text-sm font-medium text-gray-300">Status PO <span
                             class="text-red-500">*</span></label>
                     <select id="status" name="status" required
                         class="bg-gray-700 border border-gray-600 text-white text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
-                        <option value="draft">DRAFT</option>
-                        <option value="unpaid">Belum Lunas</option>
-                        <option value="paid">Lunas</option>
+                        <option value="draft" {{ old('status', 'draft') === 'draft' ? 'selected' : '' }}>Draft</option>
+                        <option value="ordered" {{ old('status') === 'ordered' ? 'selected' : '' }}>Dipesan (Ordered)</option>
+                        <option value="received" {{ old('status') === 'received' ? 'selected' : '' }}>Diterima (Received)</option>
+                        <option value="cancelled" {{ old('status') === 'cancelled' ? 'selected' : '' }}>Dibatalkan (Cancelled)</option>
                     </select>
-                </div>
-
-                <div>
-                    <label for="payment_date" class="block mb-2 text-sm font-medium text-gray-300">Tanggal
-                        Pembayaran</label>
-                    <input type="date" id="payment_date" value="{{ old('payment_date') }}" name="payment_date" required
-                        class="bg-gray-700 border border-gray-600 text-white text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
                 </div>
             </div>
 

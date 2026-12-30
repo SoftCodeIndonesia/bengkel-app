@@ -322,8 +322,19 @@
             </div>
 
             <div class="bg-gray-700 p-4 rounded-lg border border-gray-600 mb-6">
+                @php
+                    $hasUnbilledSublets = $jobOrder->sublets
+                        ->where('status', '!=', 'cancelled')
+                        ->contains(fn ($s) => !$s->isBilled());
+                @endphp
                 <div class="flex justify-between items-center mb-4">
                     <h3 class="text-lg font-medium text-white">Jasa Sublet (Internal)</h3>
+                    @if ($hasUnbilledSublets && Route::has('bills.create-from-sublets'))
+                        <a href="{{ route('bills.create-from-sublets', ['job_order_id' => $jobOrder->id]) }}"
+                            class="bg-purple-600 hover:bg-purple-700 text-white px-3 py-1.5 rounded text-sm">
+                            Buat Tagihan Sublet
+                        </a>
+                    @endif
                 </div>
                 <div class="overflow-x-auto">
                     @if ($jobOrder->sublets->count() > 0)
@@ -365,7 +376,10 @@
                                         <td class="px-4 py-3">{{ ucfirst(str_replace('_', ' ', $sublet->status)) }}</td>
                                         <td class="px-4 py-3">
                                             @if ($isBilled)
-                                                <span class="px-2 py-1 text-xs rounded-full bg-green-600 text-white">Sudah Ditagihkan</span>
+                                                <a href="{{ route('bills.show', $sublet->activeBillItem->bill_id) }}"
+                                                    class="px-2 py-1 text-xs rounded-full bg-green-600 hover:bg-green-700 text-white">
+                                                    Sudah Ditagihkan
+                                                </a>
                                             @else
                                                 <span class="px-2 py-1 text-xs rounded-full bg-gray-500 text-white">Belum Ditagihkan</span>
                                             @endif

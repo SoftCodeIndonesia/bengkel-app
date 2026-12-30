@@ -103,19 +103,11 @@ class PurchaseController extends Controller
         $request->validate([
             'supplier_id' => 'required|exists:suppliers,id',
             'supplier_name' => 'required',
-            'status' => 'required',
+            'status' => 'required|in:draft,ordered,received,cancelled',
             'purchase_date' => 'required|date',
             'notes' => 'nullable|string',
             'invoice_number' => 'nullable|string',
-            'payment_date' => [
-                'nullable',
-                'date',
-                function ($attribute, $value, $fail) use ($request) {
-                    if ($request->status == 'lunas' && empty($value)) {
-                        $fail('Payment date wajib diisi ketika status lunas.');
-                    }
-                },
-            ],
+            'payment_date' => 'nullable|date',
             'items' => 'required|array|min:1',
             'items.*.product_id' => 'required',
             'items.*.quantity' => 'required|integer|min:1',
@@ -216,7 +208,7 @@ class PurchaseController extends Controller
 
     public function show(Purchase $purchase)
     {
-        $purchase->load(['supplier', 'items.product']);
+        $purchase->load(['supplier', 'items.product', 'activeBillItem.bill']);
         return view('purchases.show', compact('purchase'));
     }
 
@@ -234,6 +226,7 @@ class PurchaseController extends Controller
         $request->validate([
             'supplier_id' => 'required|exists:suppliers,id',
             'purchase_date' => 'required|date',
+            'status' => 'required|in:draft,ordered,received,cancelled',
             'invoice_number' => 'required|unique:purchases,invoice_number,' . $purchase->id,
             'items' => 'required|array',
             'items.*.product_id' => 'required',

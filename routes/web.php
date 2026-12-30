@@ -26,6 +26,7 @@ use App\Http\Controllers\BreakdownController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\OrderItemController;
 use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\BillController;
 use App\Http\Controllers\EstimationController;
 use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\ReminderController;
@@ -274,6 +275,14 @@ Route::middleware('auth')->group(function () {
 
     // Finance
     Route::middleware('permission:manage finance')->group(function () {
+        Route::get('bills/create-from-purchase/{purchase}', [BillController::class, 'createFromPurchase'])
+            ->name('bills.create-from-purchase');
+        Route::get('bills/create-from-sublets', [BillController::class, 'createFromSublets'])
+            ->name('bills.create-from-sublets');
+        Route::get('bills/unbilled-sublets/{supplier}', [BillController::class, 'unbilledSublets'])
+            ->name('bills.unbilled-sublets');
+        Route::resource('bills', BillController::class);
+
         Route::resource('expenses', ExpenseController::class)->except(['show']);
         Route::get('/expenses/data', [ExpenseController::class, 'getExpenses'])->name('expenses.getExpenses');
     });

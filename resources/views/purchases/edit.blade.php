@@ -171,13 +171,14 @@
 
                 <!-- Status -->
                 <div>
-                    <label for="status" class="block mb-2 text-sm font-medium text-gray-300">Status <span
+                    <label for="status" class="block mb-2 text-sm font-medium text-gray-300">Status PO <span
                             class="text-red-500">*</span></label>
                     <select id="status" name="status" required
                         class="bg-gray-700 border border-gray-600 text-white text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
-                        <option value="draft" {{ $purchase->status == 'draft' ? 'selected' : '' }}>DRAFT</option>
-                        <option value="unpaid" {{ $purchase->status == 'unpaid' ? 'selected' : '' }}>Belum Lunas</option>
-                        <option value="paid" {{ $purchase->status == 'paid' ? 'selected' : '' }}>Lunas</option>
+                        <option value="draft" {{ old('status', $purchase->status) === 'draft' ? 'selected' : '' }}>Draft</option>
+                        <option value="ordered" {{ old('status', $purchase->status) === 'ordered' ? 'selected' : '' }}>Dipesan (Ordered)</option>
+                        <option value="received" {{ old('status', $purchase->status) === 'received' ? 'selected' : '' }}>Diterima (Received)</option>
+                        <option value="cancelled" {{ old('status', $purchase->status) === 'cancelled' ? 'selected' : '' }}>Dibatalkan (Cancelled)</option>
                     </select>
                 </div>
             </div>

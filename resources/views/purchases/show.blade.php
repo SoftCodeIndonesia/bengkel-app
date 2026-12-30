@@ -8,6 +8,17 @@
         <div class="p-4 flex justify-between flex-col sm:flex-row items-start md:items-center border-b border-gray-600">
             <h2 class="text-sm sm:text-xl text-left font-semibold mb-2 sm:mb-0 text-white">Detail Pembelian </h2>
             <div class="flex space-x-2">
+                @if ($purchase->activeBillItem)
+                    <a href="{{ route('bills.show', $purchase->activeBillItem->bill_id) }}"
+                        class="text-white bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-lg flex items-center">
+                        Lihat Tagihan
+                    </a>
+                @elseif ($purchase->status !== 'cancelled')
+                    <a href="{{ route('bills.create-from-purchase', $purchase->id) }}"
+                        class="text-white bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg flex items-center">
+                        Buat Tagihan PO
+                    </a>
+                @endif
                 <a href="{{ route('purchases.edit', $purchase->id) }}"
                     class="text-white bg-yellow-600 hover:bg-yellow-700 px-4 py-2 rounded-lg flex items-center">
                     <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -76,18 +87,10 @@
                             <p class="text-white">Rp {{ number_format($purchase->total, 0, ',', '.') }}</p>
                         </div>
                         <div>
-                            <label class="block text-gray-300 text-sm">Status</label>
-                            @if ($purchase->status == 'draft')
-                                <span
-                                    class="bg-gray-100 text-gray-800 text-sm font-medium me-2 px-2.5 py-0.5 rounded-md dark:bg-gray-700 dark:text-gray-300">DRAFT</span>
-                            @elseif ($purchase->status == 'unpaid')
-                                <span
-                                    class="bg-yellow-100 text-yellow-800 text-sm font-medium me-2 px-2.5 py-0.5 rounded-md dark:bg-yellow-900 dark:text-yellow-300">Belum
-                                    Lunas</span>
-                            @elseif ($purchase->status == 'paid')
-                                <span
-                                    class="bg-green-100 text-green-800 text-sm font-medium me-2 px-2.5 py-0.5 rounded-md dark:bg-green-900 dark:text-green-300">Lunas</span>
-                            @endif
+                            <label class="block text-gray-300 text-sm">Status PO</label>
+                            <span class="text-sm font-medium me-2 px-2.5 py-0.5 rounded-md {{ $purchase->statusColor() }}">
+                                {{ $purchase->statusText() }}
+                            </span>
                         </div>
                     </div>
                 </div>
