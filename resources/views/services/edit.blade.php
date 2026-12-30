@@ -31,6 +31,7 @@
                 $existingVendors = $service->subletVendors->map(fn ($v) => [
                     'supplier_id' => $v->supplier_id,
                     'vendor_cost' => (float) $v->vendor_cost,
+                    'frt' => (float) ($v->frt ?? 1),
                     'selling_price' => (float) $v->selling_price,
                     'notes' => $v->notes ?? '',
                 ])->values()->all();
@@ -115,7 +116,8 @@
                                     <tr>
                                         <th class="p-2 text-left">Vendor Sublet</th>
                                         <th class="p-2 text-right">Harga Vendor (Modal)</th>
-                                        <th class="p-2 text-right">Harga Jual</th>
+                                        <th class="p-2 text-right">FRT</th>
+                                        <th class="p-2 text-right">Harga Jual (Otomatis)</th>
                                         <th class="p-2 text-right">Profit</th>
                                         <th class="p-2 text-left">Catatan (Opsional)</th>
                                         <th class="p-2 text-center">Aksi</th>
@@ -190,6 +192,7 @@
                 const idx = vendorIndex++;
                 const tr = document.createElement('tr');
                 tr.className = 'border-b border-gray-600 vendor-row';
+                const frtVal = data.frt ?? 1;
                 tr.innerHTML = `
                     <td class="p-2 min-w-[200px]">
                         <select name="vendors[${idx}][supplier_id]" required
@@ -201,9 +204,14 @@
                         <input type="number" step="0.01" min="0" name="vendors[${idx}][vendor_cost]" value="${escapeHtml(data.vendor_cost ?? 0)}" required
                             class="vendor-input vendor-cost w-full bg-gray-800 border border-gray-600 text-white rounded-md py-1.5 px-2 text-right">
                     </td>
-                    <td class="p-2 min-w-[140px]">
-                        <input type="number" step="0.01" min="0" name="vendors[${idx}][selling_price]" value="${escapeHtml(data.selling_price ?? 0)}" required
-                            class="vendor-input vendor-sell w-full bg-gray-800 border border-gray-600 text-white rounded-md py-1.5 px-2 text-right">
+                    <td class="p-2 min-w-[90px]">
+                        <input type="number" step="0.01" min="0.01" name="vendors[${idx}][frt]" value="${escapeHtml(frtVal)}" required
+                            class="vendor-input vendor-frt w-full bg-gray-800 border border-gray-600 text-white rounded-md py-1.5 px-2 text-right">
+                    </td>
+                    <td class="p-2 min-w-[150px]">
+                        <input type="text" readonly
+                            class="vendor-sell-display w-full bg-gray-900 border border-gray-600 text-gray-200 rounded-md py-1.5 px-2 text-right" value="Rp 0">
+                        <input type="hidden" name="vendors[${idx}][selling_price]" class="vendor-input vendor-sell" value="0">
                     </td>
                     <td class="p-2 text-right whitespace-nowrap min-w-[120px]">
                         <span class="vendor-profit font-semibold text-green-400">Rp 0</span>
@@ -218,19 +226,24 @@
                 `;
 
                 const costEl = tr.querySelector('.vendor-cost');
+                const frtEl = tr.querySelector('.vendor-frt');
                 const sellEl = tr.querySelector('.vendor-sell');
+                const sellDisplayEl = tr.querySelector('.vendor-sell-display');
                 const profitEl = tr.querySelector('.vendor-profit');
 
                 const updateProfit = () => {
                     const cost = parseFloat(costEl.value) || 0;
-                    const sell = parseFloat(sellEl.value) || 0;
+                    const frt = parseFloat(frtEl.value) || 0;
+                    const sell = Math.ceil(base_price * frt);
                     const profit = sell - cost;
-                    profitEl.textContent = formatRupiah(profit);
+                    sellEl.value = sell;
+                    sellDisplayEl.value = formatRupiah(sell) || 'Rp 0';
+                    profitEl.textContent = formatRupiah(profit) || 'Rp 0';
                     profitEl.className = 'vendor-profit font-semibold ' + (profit >= 0 ? 'text-green-400' : 'text-red-400');
                 };
 
                 costEl.addEventListener('input', updateProfit);
-                sellEl.addEventListener('input', updateProfit);
+                frtEl.addEventListener('input', updateProfit);
                 tr.querySelector('.remove-vendor').addEventListener('click', () => tr.remove());
 
                 vendorContainer.appendChild(tr);

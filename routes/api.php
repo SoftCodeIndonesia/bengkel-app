@@ -127,6 +127,7 @@ Route::get('/sublet-catalog', function (Request $request) {
                 'supplier_id' => $row->supplier_id,
                 'supplier_name' => $row->supplier->name ?? '',
                 'vendor_cost' => (float) $row->vendor_cost,
+                'frt' => (float) ($row->frt ?? 1),
                 'selling_price' => (float) $row->selling_price,
                 'profit' => (float) $row->profit,
                 'notes' => $row->notes ?? '',

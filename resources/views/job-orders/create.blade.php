@@ -350,155 +350,38 @@
                     </button>
                 </div>
 
-                <!-- Jasa & Sublet Section (Tabbed) -->
-                <div class="mb-6" id="jasa-sublet-section">
-                    <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-3 border-b border-gray-600 pb-2">
-                        <div class="flex items-center gap-3">
-                            <h3 class="section-title text-white mb-0">Jasa &amp; Sublet</h3>
-                            <div class="inline-flex rounded-lg bg-gray-900/60 p-1 border border-gray-600" role="tablist">
-                                <button type="button" id="tab-btn-jasa" data-tab="jasa"
-                                    class="jasa-sublet-tab px-3 py-1.5 text-sm font-medium rounded-md bg-blue-600 text-white transition">
-                                    Jasa
-                                    <span id="badge-jasa-count" class="ml-1.5 px-1.5 py-0.5 text-xs rounded-full bg-blue-800 text-blue-100">0</span>
-                                </button>
-                                <button type="button" id="tab-btn-sublet" data-tab="sublet"
-                                    class="jasa-sublet-tab px-3 py-1.5 text-sm font-medium rounded-md text-gray-300 hover:text-white transition">
-                                    Sublet
-                                    <span id="badge-sublet-count" class="ml-1.5 px-1.5 py-0.5 text-xs rounded-full bg-gray-700 text-gray-200">0</span>
-                                </button>
-                            </div>
-                        </div>
-                        <div id="tab-header-actions-jasa">
-                            <button type="button" id="add-service"
-                                class="text-blue-400 hover:text-blue-300 flex items-center text-sm font-medium">
-                                <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                                </svg>
-                                Tambah Jasa
-                            </button>
-                        </div>
-                        <div id="tab-header-actions-sublet" class="hidden">
-                            <button type="button" id="add-sublet"
-                                class="text-purple-400 hover:text-purple-300 flex items-center text-sm font-medium">
-                                <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                                </svg>
-                                Input Sublet Manual
-                            </button>
-                        </div>
+                <!-- Services Section (Jasa Reguler & Sublet) -->
+                <div class="mb-6">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="section-title text-white">Jasa (Service)</h3>
+                        <button type="button" id="add-service"
+                            class="text-blue-500 hover:text-blue-400 flex items-center">
+                            <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                            </svg>
+                            Tambah Jasa
+                        </button>
                     </div>
 
-                    <!-- Tab Panel: Jasa Reguler -->
-                    <div id="tab-panel-jasa">
-                        <div class="relative overflow-x-auto">
-                            <table class="min-w-full divide-y divide-gray-600 bg-gray-700 text-white text-sm"
-                                id="service-table">
-                                <thead class="uppercase bg-gray-700 text-gray-400">
-                                    <tr>
-                                        <th class="p-2">Jasa</th>
-                                        <th class="p-2">Kategori</th>
-                                        <th class="p-2">FRT (Jam)</th>
-                                        <th class="p-2">Subtotal</th>
-                                        <th class="p-2">Diskon (%)</th>
-                                        <th class="p-2">Total</th>
-                                        <th class="p-2">Aksi</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="service-items-container">
-                                    <!-- Service rows will be added here -->
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    <!-- Tab Panel: Sublet (Harga per Vendor) -->
-                    <div id="tab-panel-sublet" class="hidden space-y-4">
-                        <div class="bg-gray-900/40 border border-gray-600 rounded-lg p-3">
-                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
-                                <div>
-                                    <h4 class="text-sm font-medium text-purple-300">Pilih Jasa Sublet (Harga per Vendor)</h4>
-                                    <p class="text-xs text-gray-400">Setiap baris menampilkan kombinasi jasa sublet dan harga masing-masing vendor.</p>
-                                </div>
-                                <input type="text" id="sublet-catalog-search" placeholder="Cari jasa atau vendor..."
-                                    class="w-full sm:w-64 bg-gray-800 border border-gray-600 text-white rounded-md py-1.5 px-3 text-sm focus:outline-none focus:ring-purple-500 focus:border-purple-500">
-                            </div>
-
-                            @if (empty($subletCatalog) || count($subletCatalog) === 0)
-                                <div class="text-xs text-gray-400 py-2">
-                                    Belum ada katalog harga jasa sublet per vendor. Tambah di menu
-                                    <a href="{{ route('services.create') }}" class="text-purple-300 underline hover:text-white">Jasa &amp; Sublet</a>
-                                    atau gunakan tombol <strong class="text-gray-200">Input Sublet Manual</strong>.
-                                </div>
-                            @else
-                                <div class="max-h-56 overflow-y-auto border border-gray-700 rounded">
-                                    <table class="min-w-full divide-y divide-gray-700 text-xs text-gray-200">
-                                        <thead class="bg-gray-800 text-gray-400 uppercase sticky top-0">
-                                            <tr>
-                                                <th class="px-3 py-2 text-left">Jasa Sublet</th>
-                                                <th class="px-3 py-2 text-left">Vendor</th>
-                                                <th class="px-3 py-2 text-right">Harga Vendor</th>
-                                                <th class="px-3 py-2 text-right">Harga Jual</th>
-                                                <th class="px-3 py-2 text-right">Profit</th>
-                                                <th class="px-3 py-2 text-center">Aksi</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody id="sublet-catalog-body" class="divide-y divide-gray-700 bg-gray-800/50">
-                                            @foreach ($subletCatalog as $entry)
-                                                @php
-                                                    $searchKey = strtolower(($entry->product->name ?? '') . ' ' . ($entry->supplier->name ?? '') . ' ' . ($entry->notes ?? ''));
-                                                @endphp
-                                                <tr class="sublet-catalog-row hover:bg-gray-700/60" data-search="{{ $searchKey }}">
-                                                    <td class="px-3 py-2 font-medium text-white">
-                                                        {{ $entry->product->name ?? '-' }}
-                                                        @if ($entry->notes)
-                                                            <div class="text-[11px] text-gray-400">{{ $entry->notes }}</div>
-                                                        @endif
-                                                    </td>
-                                                    <td class="px-3 py-2 text-purple-200">{{ $entry->supplier->name ?? '-' }}</td>
-                                                    <td class="px-3 py-2 text-right">Rp {{ number_format($entry->vendor_cost, 0, ',', '.') }}</td>
-                                                    <td class="px-3 py-2 text-right font-semibold text-white">Rp {{ number_format($entry->selling_price, 0, ',', '.') }}</td>
-                                                    <td class="px-3 py-2 text-right {{ $entry->profit >= 0 ? 'text-green-400' : 'text-red-400' }}">
-                                                        Rp {{ number_format($entry->profit, 0, ',', '.') }}
-                                                    </td>
-                                                    <td class="px-3 py-2 text-center">
-                                                        <button type="button"
-                                                            class="pick-sublet-catalog px-2.5 py-1 rounded bg-purple-600 hover:bg-purple-700 text-white font-medium"
-                                                            data-product-id="{{ $entry->product_id }}"
-                                                            data-supplier-id="{{ $entry->supplier_id }}"
-                                                            data-service-name="{{ $entry->product->name ?? '' }}"
-                                                            data-vendor-cost="{{ (float) $entry->vendor_cost }}"
-                                                            data-selling-price="{{ (float) $entry->selling_price }}">
-                                                            + Pilih
-                                                        </button>
-                                                    </td>
-                                                </tr>
-                                            @endforeach
-                                        </tbody>
-                                    </table>
-                                </div>
-                            @endif
-                        </div>
-
-                        <div class="relative overflow-x-auto">
-                            <table class="min-w-full divide-y divide-gray-600 bg-gray-700 text-white text-sm" id="sublet-table">
-                                <thead class="uppercase bg-gray-700 text-gray-400">
-                                    <tr>
-                                        <th class="p-2 text-left">Nama Jasa Sublet</th>
-                                        <th class="p-2 text-left">Vendor Sublet</th>
-                                        <th class="p-2">Qty</th>
-                                        <th class="p-2 text-right">Harga Vendor</th>
-                                        <th class="p-2 text-right">Harga Jual</th>
-                                        <th class="p-2 text-right">Subtotal Jual</th>
-                                        <th class="p-2 text-right">Profit</th>
-                                        <th class="p-2">Aksi</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="sublet-items-container">
-                                </tbody>
-                            </table>
-                        </div>
+                    <div class="relative overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-600 bg-gray-700 text-white text-sm"
+                            id="service-table">
+                            <thead class="uppercase bg-gray-700 text-gray-400">
+                                <tr>
+                                    <th class="p-2">Jasa</th>
+                                    <th class="p-2">Kategori</th>
+                                    <th class="p-2">FRT (Jam)</th>
+                                    <th class="p-2">Subtotal</th>
+                                    <th class="p-2">Diskon (%)</th>
+                                    <th class="p-2">Total</th>
+                                    <th class="p-2">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="service-items-container">
+                                <!-- Service & Sublet rows will be added here -->
+                            </tbody>
+                        </table>
                     </div>
                 </div>
 
@@ -608,11 +491,21 @@
     <div id="product-selection-modal"
         class="fixed inset-0 bg-gray-900 bg-opacity-50 z-50 flex items-center justify-center">
         <div class="bg-gray-800 rounded-lg shadow-lg w-full max-w-4xl h-full max-h-full flex flex-col">
-            <div class="p-4 border-b border-gray-700">
-                <h3 class="text-xl font-semibold text-white">Pilih Produk</h3>
+            <div class="p-4 border-b border-gray-700 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <h3 id="product-modal-title" class="text-xl font-semibold text-white">Pilih Produk</h3>
+                <div id="modal-service-tabs" class="hidden inline-flex rounded-lg bg-gray-900/60 p-1 border border-gray-600" role="tablist">
+                    <button type="button" id="modal-tab-btn-jasa" data-tab="jasa"
+                        class="modal-service-tab px-3 py-1.5 text-sm font-medium rounded-md bg-blue-600 text-white transition">
+                        Jasa
+                    </button>
+                    <button type="button" id="modal-tab-btn-sublet" data-tab="sublet"
+                        class="modal-service-tab px-3 py-1.5 text-sm font-medium rounded-md text-gray-300 hover:text-white transition">
+                        Sublet
+                    </button>
+                </div>
             </div>
 
-            <div class="relative overflow-x-auto flex-1 p-6">
+            <div id="modal-panel-products" class="relative overflow-x-auto flex-1 p-6">
                 <table class="w-full text-sm text-left text-gray-400" id="product-table-list" style="width: 100%;">
                     <thead class="text-xs uppercase bg-gray-700 text-gray-400
                     sticky top-0">
@@ -632,6 +525,74 @@
                     </tbody>
                 </table>
             </div>
+
+            <div id="modal-panel-sublets" class="hidden relative overflow-x-auto flex-1 p-6 space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <p class="text-xs text-gray-400">Pilih satu atau lebih jasa sublet (harga per vendor). Di halaman WO Anda tetap bisa mengedit FRT dan Diskon (%).</p>
+                    <input type="text" id="sublet-catalog-search" placeholder="Cari jasa atau vendor..."
+                        class="w-full sm:w-64 bg-gray-700 border border-gray-600 text-white rounded-md py-1.5 px-3 text-sm focus:outline-none focus:ring-purple-500 focus:border-purple-500">
+                </div>
+
+                @if (empty($subletCatalog) || count($subletCatalog) === 0)
+                    <div class="p-4 rounded bg-gray-700/60 border border-gray-600 text-sm text-gray-300">
+                        Belum ada katalog jasa sublet per vendor. Silakan tambahkan di menu
+                        <a href="{{ route('services.create') }}" class="text-purple-300 underline hover:text-white">Jasa &amp; Sublet</a>.
+                    </div>
+                @else
+                    <table class="w-full text-sm text-left text-gray-300" id="modal-sublet-table">
+                        <thead class="text-xs uppercase bg-gray-700 text-gray-400 sticky top-0">
+                            <tr>
+                                <th class="px-3 py-3 w-8">
+                                    <input type="checkbox" id="select-all-sublet"
+                                        class="h-4 w-4 text-purple-600 bg-gray-700 border-gray-600 rounded focus:ring-purple-500">
+                                </th>
+                                <th class="px-3 py-3">Jasa Sublet</th>
+                                <th class="px-3 py-3">Vendor</th>
+                                <th class="px-3 py-3 text-right">FRT</th>
+                                <th class="px-3 py-3 text-right">Harga Vendor</th>
+                                <th class="px-3 py-3 text-right">Harga Jual</th>
+                                <th class="px-3 py-3 text-right">Profit</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modal-sublet-list" class="divide-y divide-gray-700">
+                            @foreach ($subletCatalog as $entry)
+                                @php
+                                    $searchKey = strtolower(($entry->product->name ?? '') . ' ' . ($entry->supplier->name ?? '') . ' ' . ($entry->notes ?? ''));
+                                    $entryFrt = (float) ($entry->frt ?? 1);
+                                    $entryFrtFormatted = rtrim(rtrim(number_format($entryFrt, 2, '.', ''), '0'), '.');
+                                @endphp
+                                <tr class="sublet-catalog-row hover:bg-gray-700/60" data-search="{{ $searchKey }}">
+                                    <td class="px-3 py-3">
+                                        <input type="checkbox"
+                                            class="sublet-catalog-checkbox h-4 w-4 text-purple-600 bg-gray-700 border-gray-600 rounded focus:ring-purple-500"
+                                            data-product-id="{{ $entry->product_id }}"
+                                            data-supplier-id="{{ $entry->supplier_id }}"
+                                            data-service-name="{{ $entry->product->name ?? '' }}"
+                                            data-supplier-name="{{ $entry->supplier->name ?? '' }}"
+                                            data-vendor-cost="{{ (float) $entry->vendor_cost }}"
+                                            data-frt="{{ $entryFrt }}"
+                                            data-selling-price="{{ (float) $entry->selling_price }}">
+                                    </td>
+                                    <td class="px-3 py-3 font-medium text-white">
+                                        {{ $entry->product->name ?? '-' }}
+                                        @if ($entry->notes)
+                                            <div class="text-xs text-gray-400">{{ $entry->notes }}</div>
+                                        @endif
+                                    </td>
+                                    <td class="px-3 py-3 text-purple-200">{{ $entry->supplier->name ?? '-' }}</td>
+                                    <td class="px-3 py-3 text-right">{{ $entryFrtFormatted }}</td>
+                                    <td class="px-3 py-3 text-right">Rp {{ number_format($entry->vendor_cost, 0, ',', '.') }}</td>
+                                    <td class="px-3 py-3 text-right font-semibold text-white">Rp {{ number_format($entry->selling_price, 0, ',', '.') }}</td>
+                                    <td class="px-3 py-3 text-right {{ $entry->profit >= 0 ? 'text-green-400' : 'text-red-400' }}">
+                                        Rp {{ number_format($entry->profit, 0, ',', '.') }}
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                @endif
+            </div>
+
             <div class="p-4 border-t border-gray-700 flex justify-end">
                 <button type="button" id="cancel-selection"
                     class="mr-2 px-4 py-2 bg-gray-600 text-white rounded-lg">Batal</button>
@@ -764,16 +725,47 @@
                 document.getElementById('add-customer-section').classList.toggle('hidden');
             });
 
+            function switchModalServiceTab(tab) {
+                const isSublet = tab === 'sublet';
+                document.getElementById('modal-panel-products').classList.toggle('hidden', isSublet);
+                document.getElementById('modal-panel-sublets').classList.toggle('hidden', !isSublet);
+
+                const btnJasa = document.getElementById('modal-tab-btn-jasa');
+                const btnSublet = document.getElementById('modal-tab-btn-sublet');
+                if (isSublet) {
+                    btnSublet.classList.add('bg-purple-600', 'text-white');
+                    btnSublet.classList.remove('text-gray-300');
+                    btnJasa.classList.remove('bg-blue-600', 'text-white');
+                    btnJasa.classList.add('text-gray-300');
+                } else {
+                    btnJasa.classList.add('bg-blue-600', 'text-white');
+                    btnJasa.classList.remove('text-gray-300');
+                    btnSublet.classList.remove('bg-purple-600', 'text-white');
+                    btnSublet.classList.add('text-gray-300');
+                }
+            }
+
+            document.querySelectorAll('.modal-service-tab').forEach(btn => {
+                btn.addEventListener('click', () => switchModalServiceTab(btn.dataset.tab));
+            });
+
             // Add sparepart row
             document.getElementById('add-sparepart').addEventListener('click', function() {
                 tipe = 'barang';
+                document.getElementById('product-modal-title').textContent = 'Pilih Sparepart';
+                document.getElementById('modal-service-tabs').classList.add('hidden');
+                document.getElementById('modal-panel-products').classList.remove('hidden');
+                document.getElementById('modal-panel-sublets').classList.add('hidden');
                 table.draw();
                 modalSelectProduct.classList.remove('hidden');
             });
 
-            // Add service row
+            // Add service / sublet row
             document.getElementById('add-service').addEventListener('click', function() {
                 tipe = 'jasa';
+                document.getElementById('product-modal-title').textContent = 'Pilih Jasa & Sublet';
+                document.getElementById('modal-service-tabs').classList.remove('hidden');
+                switchModalServiceTab('jasa');
                 table.draw();
                 modalSelectProduct.classList.remove('hidden');
             });
@@ -1098,44 +1090,28 @@
                 });
             });
 
-            // Tab switcher for Jasa & Sublet (toggle hidden only, never disable inputs)
-            function switchJasaSubletTab(tab) {
-                const isSublet = tab === 'sublet';
-                document.getElementById('tab-panel-jasa').classList.toggle('hidden', isSublet);
-                document.getElementById('tab-panel-sublet').classList.toggle('hidden', !isSublet);
-                document.getElementById('tab-header-actions-jasa').classList.toggle('hidden', isSublet);
-                document.getElementById('tab-header-actions-sublet').classList.toggle('hidden', !isSublet);
-
-                const btnJasa = document.getElementById('tab-btn-jasa');
-                const btnSublet = document.getElementById('tab-btn-sublet');
-                if (isSublet) {
-                    btnSublet.classList.add('bg-purple-600', 'text-white');
-                    btnSublet.classList.remove('text-gray-300');
-                    btnJasa.classList.remove('bg-blue-600', 'text-white');
-                    btnJasa.classList.add('text-gray-300');
-                } else {
-                    btnJasa.classList.add('bg-blue-600', 'text-white');
-                    btnJasa.classList.remove('text-gray-300');
-                    btnSublet.classList.remove('bg-purple-600', 'text-white');
-                    btnSublet.classList.add('text-gray-300');
-                }
-            }
-
-            document.querySelectorAll('.jasa-sublet-tab').forEach(btn => {
-                btn.addEventListener('click', () => switchJasaSubletTab(btn.dataset.tab));
-            });
-
             const catalogSearchInput = document.getElementById('sublet-catalog-search');
             if (catalogSearchInput) {
                 catalogSearchInput.addEventListener('input', function() {
                     const q = this.value.trim().toLowerCase();
-                    document.querySelectorAll('.sublet-catalog-row').forEach(row => {
+                    document.querySelectorAll('#modal-sublet-list .sublet-catalog-row').forEach(row => {
                         row.classList.toggle('hidden', q !== '' && !(row.dataset.search || '').includes(q));
                     });
                 });
             }
 
-            const subletVendors = @json($subletVendors ?? []);
+            const selectAllSublet = document.getElementById('select-all-sublet');
+            if (selectAllSublet) {
+                selectAllSublet.addEventListener('change', function() {
+                    document.querySelectorAll('#modal-sublet-list .sublet-catalog-checkbox').forEach(cb => {
+                        const row = cb.closest('tr');
+                        if (!row.classList.contains('hidden')) {
+                            cb.checked = this.checked;
+                        }
+                    });
+                });
+            }
+
             let subletCounter = 0;
 
             function escapeHtmlAttr(str) {
@@ -1144,34 +1120,26 @@
                 });
             }
 
-            function buildVendorOptions(selectedId = '') {
-                return ['<option value="">Pilih Vendor...</option>']
-                    .concat(subletVendors.map(v => {
-                        const sel = String(v.id) === String(selectedId) ? 'selected' : '';
-                        return `<option value="${v.id}" ${sel}>${escapeHtmlAttr(v.name)}</option>`;
-                    }))
-                    .join('');
-            }
-
             function bindSubletRow(row) {
+                const frtInput = row.querySelector('.sublet-frt');
+                const diskonInput = row.querySelector('.sublet-diskon');
+                const subtotalEl = row.querySelector('.sublet-subtotal');
+                const totalEl = row.querySelector('.sublet-total');
+
                 const recalc = () => {
-                    const qty = parseFloat(row.querySelector('.sublet-qty').value) || 0;
-                    const cost = parseFloat(row.querySelector('.sublet-cost').value) || 0;
-                    const unitSell = parseFloat(row.querySelector('.sublet-unit-selling').value) || 0;
-                    const vendorTotal = qty * cost;
-                    const selling = qty * unitSell;
-                    const profit = selling - vendorTotal;
-                    row.querySelector('.sublet-selling').textContent = 'Rp ' + formatNumber(selling);
-                    row.querySelector('.sublet-selling').dataset.value = selling;
-                    const profitEl = row.querySelector('.sublet-profit');
-                    profitEl.textContent = (profit < 0 ? '-' : '') + 'Rp ' + formatNumber(Math.abs(profit));
-                    profitEl.className = 'sublet-profit ' + (profit >= 0 ? 'text-green-400' : 'text-red-400');
+                    const frt = parseFloat(frtInput?.value || 0) || 0;
+                    const diskon = parseFloat(diskonInput?.value || 0) || 0;
+                    const subtotalVal = Math.ceil(100000 * frt);
+                    const afterDiskon = subtotalVal * (1 - (diskon / 100));
+                    row.dataset.subtotal = subtotalVal;
+                    if (subtotalEl) subtotalEl.textContent = 'Rp ' + formatNumber(subtotalVal);
+                    if (totalEl) totalEl.textContent = 'Rp ' + formatNumber(afterDiskon);
                     calculateTotal();
                 };
-                row.querySelectorAll('.sublet-qty, .sublet-cost, .sublet-unit-selling').forEach(el => {
-                    el.addEventListener('input', recalc);
-                    el.addEventListener('change', recalc);
-                });
+
+                if (frtInput) frtInput.addEventListener('input', recalc);
+                if (diskonInput) diskonInput.addEventListener('input', recalc);
+
                 const rm = row.querySelector('.remove-sublet');
                 if (rm) {
                     rm.addEventListener('click', () => {
@@ -1186,56 +1154,53 @@
                 const tr = document.createElement('tr');
                 tr.className = 'border-b border-gray-600 sublet-row';
                 const productIdVal = data.product_id ?? '';
+                const supplierIdVal = data.supplier_id ?? '';
                 const serviceNameVal = data.service_name ?? '';
-                const qtyVal = data.quantity ?? 1;
+                const supplierNameVal = data.supplier_name ?? '-';
+                const frtVal = data.frt ?? 1;
                 const costVal = data.vendor_cost ?? 0;
-                const sellVal = data.unit_selling_price ?? 0;
 
                 tr.innerHTML = `
-                    <td class="p-2" width="190px">
+                    <td class="p-2" width="300px">
+                        <input type="hidden" name="sublets[${subletCounter}][pricing_mode]" value="frt">
                         <input type="hidden" name="sublets[${subletCounter}][product_id]" value="${escapeHtmlAttr(productIdVal)}">
-                        <input type="text" name="sublets[${subletCounter}][service_name]" value="${escapeHtmlAttr(serviceNameVal)}" required placeholder="Nama jasa sublet" class="w-full bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2">
+                        <input type="hidden" name="sublets[${subletCounter}][supplier_id]" value="${escapeHtmlAttr(supplierIdVal)}">
+                        <input type="hidden" name="sublets[${subletCounter}][service_name]" value="${escapeHtmlAttr(serviceNameVal)}">
+                        <input type="hidden" name="sublets[${subletCounter}][vendor_cost]" value="${escapeHtmlAttr(costVal)}">
+                        <div>${escapeHtmlAttr(serviceNameVal)}</div>
+                        <div class="text-xs text-purple-300">Vendor: ${escapeHtmlAttr(supplierNameVal)}</div>
                     </td>
-                    <td class="p-2" width="180px">
-                        <select name="sublets[${subletCounter}][supplier_id]" required class="w-full bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2">${buildVendorOptions(data.supplier_id ?? '')}</select>
-                    </td>
-                    <td class="p-2" width="80px">
-                        <input type="number" step="0.01" min="0.01" name="sublets[${subletCounter}][quantity]" value="${escapeHtmlAttr(qtyVal)}" required class="sublet-qty w-full bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2">
-                    </td>
-                    <td class="p-2" width="130px">
-                        <input type="number" step="0.01" min="0" name="sublets[${subletCounter}][vendor_cost]" value="${escapeHtmlAttr(costVal)}" required class="sublet-cost w-full bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2 text-right">
-                    </td>
-                    <td class="p-2" width="130px">
-                        <input type="number" step="0.01" min="0" name="sublets[${subletCounter}][unit_selling_price]" value="${escapeHtmlAttr(sellVal)}" required class="sublet-unit-selling w-full bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2 text-right">
-                    </td>
-                    <td class="p-2 text-right whitespace-nowrap"><span class="sublet-selling text-gray-200" data-value="0">Rp 0</span></td>
-                    <td class="p-2 text-right whitespace-nowrap"><span class="sublet-profit text-green-400">Rp 0</span></td>
                     <td class="p-2 text-center">
-                        <button type="button" class="remove-sublet text-red-500 hover:text-red-400">Hapus</button>
+                        <span class="px-2 py-0.5 text-xs rounded bg-purple-600/30 text-purple-300 border border-purple-500/40">sublet</span>
+                    </td>
+                    <td class="p-2" width="100px">
+                        <input type="number" name="sublets[${subletCounter}][quantity]" value="${escapeHtmlAttr(frtVal)}" min="0.1" step="0.01" required
+                            class="sublet-frt bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2 w-full">
+                    </td>
+                    <td class="p-2 text-right">
+                        <span class="sublet-subtotal text-gray-300">Rp 0</span>
+                    </td>
+                    <td class="p-2 text-right">
+                        <input type="number" name="sublets[${subletCounter}][diskon_value]" min="0" max="100" step="0.01" value="0"
+                            class="sublet-diskon w-full bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2"
+                            placeholder="%">
+                    </td>
+                    <td class="p-2 text-right">
+                        <span class="sublet-total text-gray-300">Rp 0</span>
+                    </td>
+                    <td class="p-2 text-center">
+                        <button type="button" class="remove-sublet text-red-500 hover:text-red-400">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                            </svg>
+                        </button>
                     </td>
                 `;
-                document.getElementById('sublet-items-container').appendChild(tr);
+                document.getElementById('service-items-container').appendChild(tr);
                 subletCounter++;
                 bindSubletRow(tr);
             }
-
-            const addSubletBtn = document.getElementById('add-sublet');
-            if (addSubletBtn) {
-                addSubletBtn.addEventListener('click', () => addSubletRow());
-            }
-
-            document.querySelectorAll('.pick-sublet-catalog').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    addSubletRow({
-                        product_id: btn.dataset.productId,
-                        supplier_id: btn.dataset.supplierId,
-                        service_name: btn.dataset.serviceName,
-                        quantity: 1,
-                        vendor_cost: btn.dataset.vendorCost,
-                        unit_selling_price: btn.dataset.sellingPrice,
-                    });
-                });
-            });
 
             // Calculate total
             function calculateTotal() {
@@ -1244,8 +1209,7 @@
                 let totalSublet = 0;
                 let totalDiskonItem = 0;
                 let subtotal = 0;
-                let jasaCount = 0;
-                let subletCount = 0;
+                let subletAfterDiskon = 0;
 
                 document.querySelectorAll('.item-row').forEach(row => {
                     const itemType = row.querySelector('.kategori').textContent;
@@ -1261,7 +1225,6 @@
                         totalSparepart += subtotalValue;
                     } else {
                         totalJasa += subtotalValue;
-                        if (row.style.display !== 'none') jasaCount++;
                     }
 
                     totalDiskonItem += (subtotalValue - totalAfterDiskon);
@@ -1270,18 +1233,17 @@
 
                 document.querySelectorAll('.sublet-row').forEach(row => {
                     if (row.style.display !== 'none') {
-                        const val = parseFloat(row.querySelector('.sublet-selling')?.dataset.value || 0) || 0;
-                        totalSublet += val;
-                        subletCount++;
+                        const frt = parseFloat(row.querySelector('.sublet-frt')?.value || 0) || 0;
+                        const diskon = parseFloat(row.querySelector('.sublet-diskon')?.value || 0) || 0;
+                        const subtotalSublet = Math.ceil(100000 * frt);
+                        const afterDiskon = subtotalSublet * (1 - (diskon / 100));
+                        totalSublet += subtotalSublet;
+                        totalDiskonItem += (subtotalSublet - afterDiskon);
+                        subletAfterDiskon += afterDiskon;
                     }
                 });
 
-                const badgeJasa = document.getElementById('badge-jasa-count');
-                if (badgeJasa) badgeJasa.textContent = jasaCount;
-                const badgeSublet = document.getElementById('badge-sublet-count');
-                if (badgeSublet) badgeSublet.textContent = subletCount;
-
-                const grandTotal = subtotal + totalSublet;
+                const grandTotal = subtotal + subletAfterDiskon;
 
                 document.getElementById('total-sparepart').value = 'Rp ' + formatNumber(totalSparepart);
                 document.getElementById('total-jasa').value = 'Rp ' + formatNumber(totalJasa);
@@ -1667,7 +1629,6 @@
                     const buying_price = productRow.querySelector('.buying_price').value;
                     console.log('harga belii', buying_price);
 
-                    // console.log(originalNumber(productPrice));
                     if (!selectedProducts.includes(productId)) {
                         selectedProducts.push(productId);
                         addItemRow(kategori, productName, grade, productId, originalNumber(
@@ -1675,6 +1636,19 @@
                             buying_price));
                     }
                 });
+
+                if (tipe === 'jasa') {
+                    document.querySelectorAll('#modal-sublet-list .sublet-catalog-checkbox:checked').forEach(cb => {
+                        addSubletRow({
+                            product_id: cb.dataset.productId,
+                            supplier_id: cb.dataset.supplierId,
+                            service_name: cb.dataset.serviceName,
+                            supplier_name: cb.dataset.supplierName,
+                            vendor_cost: cb.dataset.vendorCost,
+                            frt: cb.dataset.frt || 1,
+                        });
+                    });
+                }
 
                 document.getElementById('product-selection-modal').classList.add('hidden');
                 resetSelection();
@@ -1694,6 +1668,17 @@
                 checkboxes.forEach(checkbox => {
                     checkbox.checked = false;
                 });
+
+                const selectAllSubletEl = document.getElementById('select-all-sublet');
+                if (selectAllSubletEl) selectAllSubletEl.checked = false;
+                document.querySelectorAll('#modal-sublet-list .sublet-catalog-checkbox').forEach(cb => {
+                    cb.checked = false;
+                });
+                const subletSearchEl = document.getElementById('sublet-catalog-search');
+                if (subletSearchEl) {
+                    subletSearchEl.value = '';
+                    document.querySelectorAll('#modal-sublet-list .sublet-catalog-row').forEach(r => r.classList.remove('hidden'));
+                }
             }
         });
     </script>

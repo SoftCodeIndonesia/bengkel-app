@@ -624,7 +624,9 @@ class JobOrderController extends Controller
                 continue;
             }
 
-            $hasDirectSellingPrice = array_key_exists('unit_selling_price', $row)
+            $pricingMode = $row['pricing_mode'] ?? null;
+            $hasDirectSellingPrice = $pricingMode !== 'frt'
+                && array_key_exists('unit_selling_price', $row)
                 && $row['unit_selling_price'] !== null
                 && $row['unit_selling_price'] !== '';
 
@@ -638,10 +640,14 @@ class JobOrderController extends Controller
                 'description' => 'nullable|string',
                 'quantity' => 'required|numeric|gt:0',
                 'vendor_cost' => 'required|numeric|min:0',
+                'diskon_value' => 'nullable|numeric|min:0|max:100',
                 'status' => 'nullable|in:pending,in_progress,completed,cancelled',
             ];
 
-            if ($hasDirectSellingPrice) {
+            if ($pricingMode === 'frt') {
+                $rules['markup_type'] = 'nullable|in:nominal,percentage';
+                $rules['markup_value'] = 'nullable|numeric|min:0';
+            } elseif ($hasDirectSellingPrice) {
                 $rules['unit_selling_price'] = 'required|numeric|min:0';
                 $rules['markup_type'] = 'nullable|in:nominal,percentage';
                 $rules['markup_value'] = 'nullable|numeric|min:0';
@@ -665,11 +671,25 @@ class JobOrderController extends Controller
             $validated = $validator->validated();
             $qty = (float) $validated['quantity'];
             $vendorCost = (float) $validated['vendor_cost'];
+            $diskon = (float) ($validated['diskon_value'] ?? 0);
 
-            if ($hasDirectSellingPrice) {
+            if ($pricingMode === 'frt') {
+                $vendorTotal = round($vendorCost, 2);
+                $baseSelling = SubletServiceVendor::calculateSellingPriceFromFrt($qty);
+                $sellingPrice = round($baseSelling * (1 - ($diskon / 100)), 2);
+                $profit = round($sellingPrice - $vendorTotal, 2);
+                $markupType = 'nominal';
+                $markupValue = $profit;
+                $pricing = [
+                    'vendor_total' => $vendorTotal,
+                    'selling_price' => $sellingPrice,
+                    'profit' => $profit,
+                ];
+            } elseif ($hasDirectSellingPrice) {
                 $unitSellingPrice = (float) $validated['unit_selling_price'];
                 $vendorTotal = round($qty * $vendorCost, 2);
-                $sellingPrice = round($qty * $unitSellingPrice, 2);
+                $baseSelling = round($qty * $unitSellingPrice, 2);
+                $sellingPrice = round($baseSelling * (1 - ($diskon / 100)), 2);
                 $profit = round($sellingPrice - $vendorTotal, 2);
                 $markupType = 'nominal';
                 $markupValue = $profit;
@@ -710,10 +730,16 @@ class JobOrderController extends Controller
             }
 
             if ($sublet->isBilled()) {
-                $financialChanged = (int) $validated['supplier_id'] !== (int) $sublet->supplier_id
-                    || abs((float) $validated['quantity'] - (float) $sublet->quantity) > 0.001
-                    || abs((float) $validated['vendor_cost'] - (float) $sublet->vendor_cost) > 0.001
-                    || ($payload['status'] === 'cancelled' && $sublet->status !== 'cancelled');
+                if ($pricingMode === 'frt') {
+                    $financialChanged = (int) $validated['supplier_id'] !== (int) $sublet->supplier_id
+                        || abs($pricing['vendor_total'] - (float) $sublet->vendor_total) > 0.001
+                        || ($payload['status'] === 'cancelled' && $sublet->status !== 'cancelled');
+                } else {
+                    $financialChanged = (int) $validated['supplier_id'] !== (int) $sublet->supplier_id
+                        || abs((float) $validated['quantity'] - (float) $sublet->quantity) > 0.001
+                        || abs((float) $validated['vendor_cost'] - (float) $sublet->vendor_cost) > 0.001
+                        || ($payload['status'] === 'cancelled' && $sublet->status !== 'cancelled');
+                }
 
                 if ($financialChanged) {
                     throw ValidationException::withMessages([

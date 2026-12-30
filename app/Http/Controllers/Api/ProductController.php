@@ -17,7 +17,7 @@ class ProductController extends Controller
 
             if ($request->has('tipe')) {
                 if ($request->tipe == 'barang') {
-                    $data->where('tipe', '!=', 'jasa');
+                    $data->whereNotIn('tipe', ['jasa', 'sublet']);
                 } else {
                     $data->where('tipe', '=', 'jasa');
                 }

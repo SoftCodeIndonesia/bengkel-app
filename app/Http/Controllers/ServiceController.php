@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Models\SubletServiceVendor;
 use App\Models\Supplier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -66,7 +67,11 @@ class ServiceController extends Controller
                         }
 
                         $names = $vendors
-                            ->map(fn ($v) => e($v->supplier->name ?? 'Vendor #' . $v->supplier_id))
+                            ->map(function ($v) {
+                                $name = e($v->supplier->name ?? 'Vendor #' . $v->supplier_id);
+                                $frt = rtrim(rtrim(number_format((float) ($v->frt ?? 1), 2, '.', ''), '0'), '.');
+                                return "{$name} (FRT {$frt})";
+                            })
                             ->implode(', ');
 
                         return '<div class="text-gray-200">' . $names . '</div>'
@@ -114,7 +119,17 @@ class ServiceController extends Controller
             $validated = $this->validateSubletService($request);
 
             DB::transaction(function () use ($validated) {
-                $vendors = collect($validated['vendors']);
+                $vendors = collect($validated['vendors'])->map(function ($vendor) {
+                    $frt = (float) $vendor['frt'];
+                    return [
+                        'supplier_id' => $vendor['supplier_id'],
+                        'vendor_cost' => (float) $vendor['vendor_cost'],
+                        'frt' => $frt,
+                        'selling_price' => SubletServiceVendor::calculateSellingPriceFromFrt($frt),
+                        'notes' => $vendor['notes'] ?? null,
+                    ];
+                });
+
                 $minCost = (float) $vendors->min('vendor_cost');
                 $minSell = (float) $vendors->min('selling_price');
 
@@ -128,12 +143,7 @@ class ServiceController extends Controller
                 ]);
 
                 foreach ($vendors as $vendor) {
-                    $product->subletVendors()->create([
-                        'supplier_id' => $vendor['supplier_id'],
-                        'vendor_cost' => $vendor['vendor_cost'],
-                        'selling_price' => $vendor['selling_price'],
-                        'notes' => $vendor['notes'] ?? null,
-                    ]);
+                    $product->subletVendors()->create($vendor);
                 }
             });
 
@@ -179,7 +189,17 @@ class ServiceController extends Controller
             $validated = $this->validateSubletService($request);
 
             DB::transaction(function () use ($service, $validated) {
-                $vendors = collect($validated['vendors']);
+                $vendors = collect($validated['vendors'])->map(function ($vendor) {
+                    $frt = (float) $vendor['frt'];
+                    return [
+                        'supplier_id' => $vendor['supplier_id'],
+                        'vendor_cost' => (float) $vendor['vendor_cost'],
+                        'frt' => $frt,
+                        'selling_price' => SubletServiceVendor::calculateSellingPriceFromFrt($frt),
+                        'notes' => $vendor['notes'] ?? null,
+                    ];
+                });
+
                 $minCost = (float) $vendors->min('vendor_cost');
                 $minSell = (float) $vendors->min('selling_price');
 
@@ -200,8 +220,9 @@ class ServiceController extends Controller
                         ['supplier_id' => $vendor['supplier_id']],
                         [
                             'vendor_cost' => $vendor['vendor_cost'],
+                            'frt' => $vendor['frt'],
                             'selling_price' => $vendor['selling_price'],
-                            'notes' => $vendor['notes'] ?? null,
+                            'notes' => $vendor['notes'],
                         ]
                     );
                 }
@@ -252,7 +273,8 @@ class ServiceController extends Controller
                 Rule::exists('suppliers', 'id')->whereIn('type', ['sublet', 'both']),
             ],
             'vendors.*.vendor_cost' => 'required|numeric|min:0',
-            'vendors.*.selling_price' => 'required|numeric|min:0',
+            'vendors.*.frt' => 'required|numeric|gt:0',
+            'vendors.*.selling_price' => 'nullable|numeric|min:0',
             'vendors.*.notes' => 'nullable|string|max:255',
         ], [
             'name.required' => 'Nama jasa sublet wajib diisi',
@@ -262,7 +284,8 @@ class ServiceController extends Controller
             'vendors.*.supplier_id.distinct' => 'Vendor sublet tidak boleh duplikat dalam satu jasa.',
             'vendors.*.supplier_id.exists' => 'Vendor harus bertipe Vendor Sublet atau Keduanya.',
             'vendors.*.vendor_cost.required' => 'Harga vendor wajib diisi.',
-            'vendors.*.selling_price.required' => 'Harga jual wajib diisi.',
+            'vendors.*.frt.required' => 'FRT wajib diisi.',
+            'vendors.*.frt.gt' => 'FRT harus lebih besar dari 0.',
         ]);
     }
 }
