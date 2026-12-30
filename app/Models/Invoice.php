@@ -25,11 +25,16 @@ class Invoice extends Model
         'diskon_unit',
         'diskon_value',
         'total',
-        'date'
+        'date',
+        'payment_type',
+        'due_date',
+        'paid_amount',
     ];
 
     protected $casts = [
-        'date' => 'datetime'
+        'date' => 'datetime',
+        'due_date' => 'date',
+        'paid_amount' => 'decimal:2',
     ];
 
     public function customer()
@@ -49,6 +54,31 @@ class Invoice extends Model
     public function jobOrder()
     {
         return $this->belongsTo(JobOrder::class, 'reference_id');
+    }
+
+    public function sale()
+    {
+        return $this->belongsTo(Sales::class, 'reference_id');
+    }
+
+    public function paymentTerms()
+    {
+        return $this->morphMany(PaymentTerm::class, 'payable')->orderBy('sequence');
+    }
+
+    public function cashTransactions()
+    {
+        return $this->morphMany(CashTransaction::class, 'reference');
+    }
+
+    public function getRemainingAmountAttribute(): float
+    {
+        return max(0.0, round((float) $this->total - (float) $this->paid_amount, 2));
+    }
+
+    public function hasPayments(): bool
+    {
+        return (float) $this->paid_amount > 0 || $this->cashTransactions()->exists();
     }
 
     protected static function boot()

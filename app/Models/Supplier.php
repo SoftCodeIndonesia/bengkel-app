@@ -11,7 +11,21 @@ class Supplier extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'phone', 'email', 'address'];
+    public const TYPE_SPAREPART = 'sparepart';
+    public const TYPE_SUBLET = 'sublet';
+    public const TYPE_BOTH = 'both';
+
+    protected $fillable = ['name', 'phone', 'email', 'address', 'type'];
+
+    public function scopeSparepart($query)
+    {
+        return $query->whereIn('type', [self::TYPE_SPAREPART, self::TYPE_BOTH]);
+    }
+
+    public function scopeSublet($query)
+    {
+        return $query->whereIn('type', [self::TYPE_SUBLET, self::TYPE_BOTH]);
+    }
 
     public function products()
     {
@@ -21,5 +35,15 @@ class Supplier extends Model
     public function purchases()
     {
         return $this->hasMany(Purchase::class);
+    }
+
+    public function sublets()
+    {
+        return $this->hasMany(JobOrderSublet::class);
+    }
+
+    public function bills()
+    {
+        return $this->hasMany(Bill::class);
     }
 }

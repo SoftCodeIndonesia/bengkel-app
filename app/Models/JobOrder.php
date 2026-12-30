@@ -65,6 +65,11 @@ class JobOrder extends Model
         return $this->hasMany(OrderItem::class, 'order_id');
     }
 
+    public function sublets()
+    {
+        return $this->hasMany(JobOrderSublet::class);
+    }
+
     public function invoice()
     {
         return $this->hasOne(Invoice::class, 'reference_id', 'id')
@@ -199,15 +204,21 @@ class JobOrder extends Model
 
     public function recalculateTotals()
     {
-        $subtotal = $this->orderItems()->sum('total_price');
-        $total = $this->orderItems()->sum('price_after_diskon');
-        $totalDiscount = $subtotal - $total;
+        $itemsSubtotal = (float) $this->orderItems()->sum('total_price');
+        $itemsTotal = (float) $this->orderItems()->sum('price_after_diskon');
+        $subletsTotal = (float) $this->sublets()
+            ->where('status', '!=', 'cancelled')
+            ->sum('selling_price');
+
+        $subtotal = $itemsSubtotal + $subletsTotal;
+        $total = $itemsTotal + $subletsTotal;
+        $totalDiscount = $itemsSubtotal - $itemsTotal;
 
         $this->update([
             'subtotal' => $subtotal,
             'diskon_value' => $totalDiscount,
             'diskon_unit' => 'nominal',
-            'total' => $total
+            'total' => $total,
         ]);
     }
 }
