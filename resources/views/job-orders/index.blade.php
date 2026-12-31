@@ -108,6 +108,7 @@
         $(document).ready(function() {
             console.log('ok');
             var table = $('#datatables-index').DataTable({
+                order: [],
                 processing: true,
                 serverSide: true,
                 ajax: {

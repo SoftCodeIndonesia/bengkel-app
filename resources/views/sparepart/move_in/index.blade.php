@@ -105,6 +105,7 @@
     <script>
         $(document).ready(function() {
             var table = $('#datatables-index').DataTable({
+                order: [],
                 processing: true,
                 serverSide: true,
                 pageLength: 10, // Default 10 data/halaman

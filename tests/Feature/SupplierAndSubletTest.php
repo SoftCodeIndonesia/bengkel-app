@@ -311,7 +311,7 @@ class SupplierAndSubletTest extends TestCase
 
     public function test_wo_store_with_sublets_computes_server_totals_and_hides_vendor_cost_in_print(): void
     {
-        $this->post(route('job-orders.store'), [
+        $response = $this->post(route('job-orders.store'), [
             'customer_vehicle_id' => $this->customerVehicle->id,
             'km' => 12000,
             'service_at' => '2026-12-30T10:00',
@@ -337,9 +337,10 @@ class SupplierAndSubletTest extends TestCase
                 ],
             ],
             'total' => 1, // Deliberately bogus client value; server must recalculate.
-        ])->assertRedirect(route('job-orders.index'));
+        ]);
 
         $jo = JobOrder::firstOrFail();
+        $response->assertRedirect(route('job-orders.show', $jo->id));
         // Sparepart: 100k (diskon 10k -> 90k)
         // Sublet 1: vendor 300k + 25% = 375k (profit 75k)
         // Sublet 2: vendor 200k + 50k = 250k (profit 50k)

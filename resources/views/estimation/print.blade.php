@@ -193,14 +193,14 @@
                                         ({{ $jobOrder->diskon_value }}%)
                                     @else
                                         Rp
-                                        {{ number_format($jobOrder->diskon_value, 2, ',', '.') }}
+                                        {{ number_format($jobOrder->diskon_value, 0, ',', '.') }}
                                     @endif
                                 </td>
                             </tr>
                             <tr>
                                 <th class="text-left px-2" width="100px">Total</th>
                                 <td class="text-right font-bold px-2">Rp
-                                    {{ number_format($jobOrder->total, 2, ',', '.') }}</td>
+                                    {{ number_format($jobOrder->total, 0, ',', '.') }}</td>
                             </tr>
                         </thead>
                     </table>

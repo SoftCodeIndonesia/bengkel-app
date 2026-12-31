@@ -142,6 +142,7 @@
 
 
             var tableCustomer = $('#customer-table-list').DataTable({
+                order: [],
                 processing: true,
                 serverSide: true,
                 ajax: {

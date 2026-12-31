@@ -113,6 +113,7 @@
     <script>
         $(document).ready(function() {
             let table = $('#expensesTable').DataTable({
+                order: [],
                 processing: true,
                 serverSide: true,
                 ajax: {

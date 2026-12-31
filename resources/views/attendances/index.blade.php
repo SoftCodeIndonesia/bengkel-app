@@ -85,6 +85,7 @@
     <script>
         $(document).ready(function() {
             $('#datatables-index').DataTable({
+                order: [],
                 ajax: {
                     url: "{{ route('attendances.index') }}",
                     // data: function(d) {

@@ -205,7 +205,7 @@
                                             </td>
                                         @endif
                                         <td class="px-4 py-3 text-right">Rp
-                                            {{ number_format($item->price_after_diskon, 2, ',', '.') }}</td>
+                                            {{ number_format($item->price_after_diskon, 0, ',', '.') }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -228,13 +228,13 @@
                             <span id="subtotal" class="text-gray-300">({{ $jobOrder->diskon_value }}%)</span>
                         @else
                             <span id="subtotal" class="text-gray-300">Rp
-                                {{ number_format($jobOrder->diskon_value, 2, ',', '.') }}</span>
+                                {{ number_format($jobOrder->diskon_value, 0, ',', '.') }}</span>
                         @endif
                     </div>
                     <div class="flex justify-between text-lg font-medium">
                         <span class="text-gray-300">Total:</span>
                         <span id="total" class="text-blue-400">Rp
-                            {{ number_format($jobOrder->total, 2, ',', '.') }}</span>
+                            {{ number_format($jobOrder->total, 0, ',', '.') }}</span>
                     </div>
                 </div>
             </div>

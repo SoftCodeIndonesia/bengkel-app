@@ -522,19 +522,39 @@ class FinanceCoreTest extends TestCase
             $this->assertArrayHasKey('payment_term_id', $e->errors());
         }
 
-        // Rejects overpayment on term
+        // Rejects overpayment exceeding total remaining invoice balance
         try {
             $cashService->recordCashIn([
                 'reference_id' => $invoice->id,
                 'payment_term_id' => $dp->id,
                 'transaction_date' => '2026-12-30',
                 'payment_method' => 'cash',
-                'amount' => 60000,
+                'amount' => 350000,
             ]);
-            $this->fail('Expected ValidationException for term overpayment.');
+            $this->fail('Expected ValidationException for invoice overpayment.');
         } catch (ValidationException $e) {
             $this->assertArrayHasKey('amount', $e->errors());
         }
+
+        // Overpayment on term within total invoice balance overflows to next term & rolls back on delete
+        $overflowTx = $cashService->recordCashIn([
+            'reference_id' => $invoice->id,
+            'payment_term_id' => $dp->id,
+            'transaction_date' => '2026-12-30',
+            'payment_method' => 'cash',
+            'amount' => 80000,
+        ]);
+        $this->assertSame('paid', $dp->fresh()->status);
+        $this->assertEquals(50000, (float) $dp->fresh()->paid_amount);
+        $this->assertSame('partial', $progress->fresh()->status);
+        $this->assertEquals(30000, (float) $progress->fresh()->paid_amount);
+        $this->assertEquals(80000, (float) $invoice->fresh()->paid_amount);
+        $cashService->deleteTransaction($overflowTx);
+        $this->assertSame('unpaid', $dp->fresh()->status);
+        $this->assertEquals(0, (float) $dp->fresh()->paid_amount);
+        $this->assertSame('unpaid', $progress->fresh()->status);
+        $this->assertEquals(0, (float) $progress->fresh()->paid_amount);
+        $this->assertEquals(0, (float) $invoice->fresh()->paid_amount);
 
         // Pay all 3 terms
         $tx1 = $cashService->recordCashIn([

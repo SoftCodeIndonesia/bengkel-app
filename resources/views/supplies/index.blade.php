@@ -263,6 +263,7 @@
             });
 
             const joTable = $('#job-orders-table').DataTable({
+                order: [],
                 processing: true,
                 serverSide: true,
                 ajax: "{{ route('supplies.select-job-order') }}",
@@ -344,6 +345,7 @@
                 }
             });
             const soTable = $('#sales-order-table').DataTable({
+                order: [],
                 processing: true,
                 serverSide: true,
                 ajax: "{{ route('supplies.select-sales-order') }}",

@@ -18,7 +18,8 @@ class StockOpnameController extends Controller
 
 
             $data = StockOpname::with(['creator'])
-                ->select('*');
+                ->select('*')
+                ->orderByDesc('id');
 
 
             return DataTables::of($data)

@@ -17,12 +17,29 @@ class ServiceController extends Controller
         if ($request->ajax()) {
             $category = $request->input('category');
 
-            $data = Product::with(['subletVendors.supplier'])
-                ->whereIn('tipe', ['jasa', 'sublet'])
+            $data = Product::query()
+                ->leftJoin('sublet_service_vendors', 'sublet_service_vendors.product_id', '=', 'products.id')
+                ->leftJoin('suppliers', 'suppliers.id', '=', 'sublet_service_vendors.supplier_id')
+                ->whereIn('products.tipe', ['jasa', 'sublet'])
                 ->when(in_array($category, ['jasa', 'sublet'], true), function ($q) use ($category) {
-                    $q->where('tipe', $category);
+                    $q->where('products.tipe', $category);
                 })
-                ->select('products.*');
+                ->select([
+                    'products.id',
+                    'products.name',
+                    'products.tipe',
+                    'products.unit_price',
+                    'products.stok',
+                    'products.created_at',
+                    'sublet_service_vendors.id as sublet_vendor_row_id',
+                    'sublet_service_vendors.vendor_cost as sublet_vendor_cost',
+                    'sublet_service_vendors.selling_price as sublet_selling_price',
+                    'sublet_service_vendors.frt as sublet_frt',
+                    'suppliers.name as vendor_name',
+                ])
+                ->orderByDesc('products.created_at')
+                ->orderByDesc('products.id')
+                ->orderByDesc('sublet_service_vendors.id');
 
             return DataTables::of($data)
                 ->addIndexColumn()
@@ -33,52 +50,37 @@ class ServiceController extends Controller
 
                     return '<span class="px-2 py-1 text-xs font-semibold rounded-full bg-blue-600/30 text-blue-300 border border-blue-500/40">Jasa Reguler</span>';
                 })
+                ->addColumn('vendor_name', function ($row) {
+                    if ($row->tipe === 'sublet') {
+                        return e($row->vendor_name ?: '-');
+                    }
+
+                    return '-';
+                })
+                ->filterColumn('vendor_name', function ($query, $keyword) {
+                    $query->where('suppliers.name', 'like', "%{$keyword}%");
+                })
                 ->addColumn('formatted_price', function ($row) {
                     if ($row->tipe === 'sublet') {
-                        $vendors = $row->subletVendors;
-                        if ($vendors->isEmpty()) {
+                        if ($row->sublet_vendor_row_id === null) {
                             return '<span class="text-gray-400">-</span>';
                         }
 
-                        $minSell = (float) $vendors->min('selling_price');
-                        $maxSell = (float) $vendors->max('selling_price');
-                        $minCost = (float) $vendors->min('vendor_cost');
-                        $maxCost = (float) $vendors->max('vendor_cost');
+                        $sell = (float) ($row->sublet_selling_price ?? 0);
+                        $cost = (float) ($row->sublet_vendor_cost ?? 0);
 
-                        $sellLabel = $minSell === $maxSell
-                            ? 'Rp ' . number_format($minSell, 0, ',', '.')
-                            : 'Rp ' . number_format($minSell, 0, ',', '.') . ' – Rp ' . number_format($maxSell, 0, ',', '.');
-
-                        $costLabel = $minCost === $maxCost
-                            ? 'Rp ' . number_format($minCost, 0, ',', '.')
-                            : 'Rp ' . number_format($minCost, 0, ',', '.') . ' – Rp ' . number_format($maxCost, 0, ',', '.');
-
-                        return '<div class="text-white">Jual: ' . $sellLabel . '</div>'
-                            . '<div class="text-xs text-gray-400">Vendor: ' . $costLabel . '</div>';
+                        return '<div class="text-white">Jual: Rp ' . number_format($sell, 0, ',', '.') . '</div>'
+                            . '<div class="text-xs text-gray-400">Vendor: Rp ' . number_format($cost, 0, ',', '.') . '</div>';
                     }
 
-                    return 'Rp ' . number_format($row->unit_price, 0, ',', '.');
+                    return 'Rp ' . number_format((float) $row->unit_price, 0, ',', '.');
                 })
                 ->addColumn('formatted_frt', function ($row) {
-                    if ($row->tipe === 'sublet') {
-                        $vendors = $row->subletVendors;
-                        if ($vendors->isEmpty()) {
-                            return '<span class="text-gray-400">Belum ada vendor</span>';
-                        }
+                    $val = $row->tipe === 'sublet'
+                        ? (float) ($row->sublet_frt ?? 1)
+                        : (float) $row->stok;
 
-                        $names = $vendors
-                            ->map(function ($v) {
-                                $name = e($v->supplier->name ?? 'Vendor #' . $v->supplier_id);
-                                $frt = rtrim(rtrim(number_format((float) ($v->frt ?? 1), 2, '.', ''), '0'), '.');
-                                return "{$name} (FRT {$frt})";
-                            })
-                            ->implode(', ');
-
-                        return '<div class="text-gray-200">' . $names . '</div>'
-                            . '<div class="text-xs text-purple-300">' . $vendors->count() . ' vendor</div>';
-                    }
-
-                    return e((string) $row->stok);
+                    return rtrim(rtrim(number_format($val, 2, '.', ''), '0'), '.') ?: '0';
                 })
                 ->addColumn('action', function ($row) {
                     $btn = '<div class="flex justify-end gap-2">';
@@ -97,7 +99,7 @@ class ServiceController extends Controller
 
                     return $btn;
                 })
-                ->rawColumns(['category_badge', 'formatted_price', 'formatted_frt', 'action'])
+                ->rawColumns(['category_badge', 'formatted_price', 'action'])
                 ->make(true);
         }
 

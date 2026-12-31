@@ -75,7 +75,7 @@
                                 <td class="px-6 py-4">{{ number_format($product['stock']) }}</td>
                                 <td class="px-6 py-4">{{ number_format($product['min_stock']) }}</td>
                                 <td class="px-6 py-4">{{ number_format($product['total_quantity'], 2) }}</td>
-                                <td class="px-6 py-4">Rp {{ number_format($product['total_value'], 2) }}</td>
+                                <td class="px-6 py-4">Rp {{ number_format($product['total_value'], 0, ',', '.') }}</td>
                                 <td class="px-6 py-4">{{ number_format($product['transaction_count']) }}</td>
                                 <td class="px-6 py-4">
                                     <span

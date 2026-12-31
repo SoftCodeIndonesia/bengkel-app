@@ -17,7 +17,7 @@ class EmployeeController extends Controller
     {
         if ($request->ajax()) {
 
-            $data = Employee::query();
+            $data = Employee::query()->orderByDesc('id');
 
             return DataTables::of($data)
                 ->addIndexColumn()
@@ -126,7 +126,7 @@ class EmployeeController extends Controller
 
     public function datatable()
     {
-        $employees = Employee::query();
+        $employees = Employee::query()->orderByDesc('id');
 
         return datatables()->eloquent($employees)
             ->addIndexColumn()

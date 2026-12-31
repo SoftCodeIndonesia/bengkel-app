@@ -163,6 +163,7 @@
                     $(this).val('');
                 });
                 var table = $('#datatables-index').DataTable({
+                    order: [],
                     processing: true,
                     serverSide: true,
                     ajax: {

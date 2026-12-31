@@ -25,6 +25,8 @@ class ProductController extends Controller
                 $data->where('tipe', '=', 'jasa');
             }
 
+            $data->orderByDesc('id');
+
             // var_dump($data->toSql());
 
             return DataTables::of($data)

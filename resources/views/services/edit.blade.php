@@ -194,7 +194,10 @@
                 tr.className = 'border-b border-gray-600 vendor-row';
                 const frtVal = data.frt ?? 1;
                 const hasInitialSell = data.selling_price !== undefined && data.selling_price !== null && data.selling_price !== '';
-                const sellVal = hasInitialSell ? data.selling_price : Math.ceil(base_price * (parseFloat(frtVal) || 0));
+                const sellVal = hasInitialSell ? Math.round(Number(data.selling_price) || 0) : Math.ceil(base_price * (parseFloat(frtVal) || 0));
+                const costVal = data.vendor_cost !== undefined && data.vendor_cost !== null && data.vendor_cost !== ''
+                    ? Math.round(Number(data.vendor_cost) || 0)
+                    : 0;
                 tr.innerHTML = `
                     <td class="p-2 min-w-[200px]">
                         <select name="vendors[${idx}][supplier_id]" required
@@ -202,18 +205,18 @@
                             ${buildVendorOptions(data.supplier_id ?? '')}
                         </select>
                     </td>
-                    <td class="p-2 min-w-[140px]">
-                        <input type="number" step="0.01" min="0" name="vendors[${idx}][vendor_cost]" value="${escapeHtml(data.vendor_cost ?? 0)}" required
-                            class="vendor-input vendor-cost w-full bg-gray-800 border border-gray-600 text-white rounded-md py-1.5 px-2 text-right">
+                    <td class="p-2 min-w-[150px]">
+                        <input type="text" inputmode="numeric" name="vendors[${idx}][vendor_cost]" value="${escapeHtml(costVal)}" data-allow-zero="1" placeholder="Rp 0" required
+                            class="vendor-input vendor-cost rupiah-input w-full bg-gray-800 border border-gray-600 text-white rounded-md py-1.5 px-2 text-right">
                     </td>
                     <td class="p-2 min-w-[90px]">
                         <input type="number" step="0.01" min="0.01" name="vendors[${idx}][frt]" value="${escapeHtml(frtVal)}" required
                             class="vendor-input vendor-frt w-full bg-gray-800 border border-gray-600 text-white rounded-md py-1.5 px-2 text-right">
                     </td>
                     <td class="p-2 min-w-[150px]">
-                        <input type="number" step="0.01" min="0" name="vendors[${idx}][selling_price]" value="${escapeHtml(sellVal)}" required
+                        <input type="text" inputmode="numeric" name="vendors[${idx}][selling_price]" value="${escapeHtml(sellVal)}" data-allow-zero="1" placeholder="Rp 0" required
                             data-manual="${hasInitialSell ? '1' : '0'}"
-                            class="vendor-input vendor-sell w-full bg-gray-800 border border-gray-600 text-white rounded-md py-1.5 px-2 text-right">
+                            class="vendor-input vendor-sell rupiah-input w-full bg-gray-800 border border-gray-600 text-white rounded-md py-1.5 px-2 text-right">
                     </td>
                     <td class="p-2 text-right whitespace-nowrap min-w-[120px]">
                         <span class="vendor-profit font-semibold text-green-400">Rp 0</span>
@@ -232,9 +235,16 @@
                 const sellEl = tr.querySelector('.vendor-sell');
                 const profitEl = tr.querySelector('.vendor-profit');
 
+                if (window.formatRupiahInput) {
+                    window.formatRupiahInput(costEl);
+                    window.formatRupiahInput(sellEl);
+                }
+
+                const parseNum = (v) => window.parseRupiah ? window.parseRupiah(v) : (parseFloat(v) || 0);
+
                 const updateProfit = () => {
-                    const cost = parseFloat(costEl.value) || 0;
-                    const sell = parseFloat(sellEl.value) || 0;
+                    const cost = parseNum(costEl.value);
+                    const sell = parseNum(sellEl.value);
                     const profit = sell - cost;
                     profitEl.textContent = formatRupiah(profit) || 'Rp 0';
                     profitEl.className = 'vendor-profit font-semibold ' + (profit >= 0 ? 'text-green-400' : 'text-red-400');
@@ -243,6 +253,7 @@
                 frtEl.addEventListener('input', () => {
                     if (sellEl.dataset.manual !== '1') {
                         sellEl.value = Math.ceil(base_price * (parseFloat(frtEl.value) || 0));
+                        if (window.formatRupiahInput) window.formatRupiahInput(sellEl);
                     }
                     updateProfit();
                 });

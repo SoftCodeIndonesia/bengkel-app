@@ -18,7 +18,8 @@ class AttendanceController extends Controller
 
 
             $data = Attendance::with(['employee'])
-                ->select('*');
+                ->select('*')
+                ->orderByDesc('id');
 
 
             return DataTables::of($data)

@@ -134,6 +134,7 @@
             const fmtRp = (n) => 'Rp ' + new Intl.NumberFormat('id-ID').format(n || 0);
 
             const table = $('#datatables-index').DataTable({
+                order: [],
                 processing: true,
                 serverSide: true,
                 ajax: {

@@ -113,7 +113,7 @@
                         <input type="text" id="customer_vehicle_name"
                             value="{{ old('customer_name', $jobOrder->customerVehicle->customer->name) }}"
                             name="customer_vehicle_name"
-                            class="bg-gray-700 border border-gray-600 placeholder-gray-300 text-white text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"
+                            class="bg-gray-700 border border-gray-600 placeholder-gray-400 text-white text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"
                             placeholder="Cari Pelanggan....." readonly>
                         <button type="button" id="modal-select-customer"
                             class="absolute top-0 end-0 p-2.5 h-full text-sm font-medium text-white bg-gray-500 rounded-e-lg border border-gray-500 hover:bg-gray-500 focus:ring-4 focus:outline-none focus:ring-blue-300 "><svg
@@ -397,7 +397,7 @@
                                             </td>
                                             <td class="p-2" width="100px">
                                                 <input type="number" name="items[{{ $itemIndex }}][quantity]"
-                                                    value="{{ $item->quantity }}" step="0.1"
+                                                    value="{{ rtrim(rtrim(number_format((float) $item->quantity, 2, '.', ''), '0'), '.') ?: '0' }}" step="0.01"
                                                     class="quantity bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2 w-full">
                                             </td>
                                             <td class="p-2 text-right">
@@ -411,7 +411,7 @@
                                                 <input type="number" name="items[{{ $itemIndex }}][diskon_value]"
                                                     min="0"
                                                     {{ $item->product->tipe == 'jasa' ? 'max="100" step="0.01"' : '' }}
-                                                    value="{{ (int) $item->diskon_value }}"
+                                                    value="{{ rtrim(rtrim(number_format((float) $item->diskon_value, 2, '.', ''), '0'), '.') ?: '0' }}"
                                                     class="diskon-value w-full bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2"
                                                     placeholder="%">
                                             </td>
@@ -477,7 +477,7 @@
                                         </td>
                                         <td class="p-2" width="100px">
                                             <input type="number" name="sublets[{{ $subIndex }}][quantity]"
-                                                value="{{ $subletFrt }}" min="0.1" step="0.01" required
+                                                value="{{ rtrim(rtrim(number_format((float) $subletFrt, 2, '.', ''), '0'), '.') ?: '0' }}" min="0.1" step="0.01" required
                                                 class="sublet-frt bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2 w-full">
                                         </td>
                                         <td class="p-2 text-right"></td>
@@ -486,7 +486,7 @@
                                         </td>
                                         <td class="p-2 text-right" width="100px">
                                             <input type="number" name="sublets[{{ $subIndex }}][diskon_value]"
-                                                min="0" max="100" step="0.01" value="{{ $subletDiskon }}"
+                                                min="0" max="100" step="0.01" value="{{ rtrim(rtrim(number_format((float) $subletDiskon, 2, '.', ''), '0'), '.') ?: '0' }}"
                                                 class="sublet-diskon w-full bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2"
                                                 placeholder="%">
                                         </td>
@@ -583,7 +583,7 @@
                                                 <input type="number" name="items[{{ $itemIndex }}][diskon_value]"
                                                     min="0"
                                                     {{ $item->product->tipe == 'jasa' ? 'max="100" step="0.01"' : '' }}
-                                                    value="{{ (int) $item->diskon_value }}"
+                                                    value="{{ rtrim(rtrim(number_format((float) $item->diskon_value, 2, '.', ''), '0'), '.') ?: '0' }}"
                                                     class="diskon-value w-full bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2"
                                                     placeholder="%">
                                             </td>
@@ -1432,6 +1432,7 @@
             });
 
             var table = $('#product-table-list').DataTable({
+                order: [],
                 processing: true,
                 serverSide: true,
                 autoWidth: false,
@@ -1539,6 +1540,7 @@
             });
 
             var tableCustomer = $('#customer-table-list').DataTable({
+                order: [],
                 processing: true,
                 serverSide: true,
                 autoWidth: false,

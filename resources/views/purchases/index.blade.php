@@ -114,6 +114,7 @@
     <script>
         $(document).ready(function() {
             const table = $('#datatables-index').DataTable({
+                order: [],
                 processing: true,
                 serverSide: true,
                 ajax: {

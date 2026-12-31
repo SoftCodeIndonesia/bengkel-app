@@ -42,6 +42,8 @@ class FollowUpController extends Controller
                 ]);
             }
 
+            $query->orderByDesc('id');
+
             return DataTables::of($query)
                 ->addIndexColumn()
                 ->addColumn('vehicle', function ($row) {

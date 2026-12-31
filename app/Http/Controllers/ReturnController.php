@@ -19,7 +19,8 @@ class ReturnController extends Controller
     {
         if ($request->ajax()) {
             $returns = ReturnItem::with(['supply', 'product'])
-                ->select('return_items.*');
+                ->select('return_items.*')
+                ->orderByDesc('return_items.id');
 
             return DataTables::of($returns)
                 ->addIndexColumn()

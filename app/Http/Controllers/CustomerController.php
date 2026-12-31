@@ -18,7 +18,7 @@ class CustomerController extends Controller
     {
 
         if ($request->ajax()) {
-            $data = Customer::select('*');
+            $data = Customer::select('*')->orderByDesc('id');
             return DataTables::of($data)
                 ->addIndexColumn()
                 ->addColumn('action', function ($row) {
@@ -52,7 +52,7 @@ class CustomerController extends Controller
     public function optionSelect(Request $request)
     {
 
-        $data = Customer::select('*');
+        $data = Customer::select('*')->orderByDesc('id');
         return DataTables::of($data)
             ->addIndexColumn()
             ->addColumn('action', function ($row) {

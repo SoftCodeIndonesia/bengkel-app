@@ -118,6 +118,8 @@ class SupplierController extends Controller
             };
         }
 
+        $suppliers->orderByDesc('id');
+
         return datatables()->of($suppliers)
             ->addIndexColumn()
             ->addColumn('type_badge', function ($supplier) {

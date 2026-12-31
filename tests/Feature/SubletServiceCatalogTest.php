@@ -356,7 +356,7 @@ class SubletServiceCatalogTest extends TestCase
         $this->assertEquals(275000.0, (float) $beta->selling_price);
         $this->assertEquals(125000.0, $beta->profit);
 
-        // 5. Index AJAX filtering by category shows vendor + FRT
+        // 5. Index AJAX returns 1 row per vendor with Vendor column & individual price/FRT
         $subletOnly = $this->getJson(route('services.index', [
             'category' => 'sublet',
             'draw' => 1,
@@ -366,12 +366,14 @@ class SubletServiceCatalogTest extends TestCase
 
         $subletOnly->assertOk();
         $rows = $subletOnly->json('data');
-        $this->assertCount(1, $rows);
-        $this->assertEquals('Bubut Cakram', $rows[0]['name']);
-        $this->assertStringContainsString('Bengkel Bubut Alpha (FRT 1)', $rows[0]['formatted_frt']);
-        $this->assertStringContainsString('Bengkel Bubut Beta (FRT 2.5)', $rows[0]['formatted_frt']);
-        $this->assertStringContainsString('180.000', $rows[0]['formatted_price']);
-        $this->assertStringContainsString('275.000', $rows[0]['formatted_price']);
+        $this->assertCount(2, $rows);
+        $byVendor = collect($rows)->keyBy('vendor_name');
+        $this->assertTrue($byVendor->has('Bengkel Bubut Alpha'));
+        $this->assertTrue($byVendor->has('Bengkel Bubut Beta'));
+        $this->assertEquals('1', $byVendor['Bengkel Bubut Alpha']['formatted_frt']);
+        $this->assertStringContainsString('180.000', $byVendor['Bengkel Bubut Alpha']['formatted_price']);
+        $this->assertEquals('2.5', $byVendor['Bengkel Bubut Beta']['formatted_frt']);
+        $this->assertStringContainsString('275.000', $byVendor['Bengkel Bubut Beta']['formatted_price']);
 
         // 6. Update syncs vendors (update Alpha manual selling_price, drop Beta)
         $this->put(route('services.update', $subletService->id), [
@@ -512,7 +514,7 @@ class SubletServiceCatalogTest extends TestCase
 
         // Submit WO combining regular Jasa (FRT 1 = 100k) + Sublet with custom rate 180k/FRT * FRT 2 = 360k, discount 10% (= 324k)
         // Vendor cost stays FLAT at 120k (NOT multiplied by FRT 2)!
-        $this->post(route('job-orders.store'), [
+        $response = $this->post(route('job-orders.store'), [
             'customer_vehicle_id' => $this->customerVehicle->id,
             'km' => 40000,
             'service_at' => '2026-12-30T10:00',
@@ -536,13 +538,21 @@ class SubletServiceCatalogTest extends TestCase
                     'diskon_value' => 10,
                 ],
             ],
-        ])->assertRedirect();
+        ]);
 
         $wo = JobOrder::with(['orderItems', 'sublets'])->firstOrFail();
+        $response->assertRedirect(route('job-orders.show', $wo->id));
         // Total = 100.000 (jasa) + 324.000 (sublet after 10% discount) = 424.000
         $this->assertEquals(424000.0, (float) $wo->total);
         $this->assertCount(1, $wo->orderItems);
         $this->assertCount(1, $wo->sublets);
+
+        // WO show displays 3 summary cards and removes Status column from sublet table
+        $showHtml = $this->get(route('job-orders.show', $wo->id))->assertOk()->getContent();
+        $this->assertStringContainsString('Total Jasa (Tanpa Sublet)', $showHtml);
+        $this->assertStringContainsString('Total Sparepart', $showHtml);
+        $this->assertStringContainsString('Total Sublet', $showHtml);
+        $this->assertStringNotContainsString('<th class="px-4 py-3">Status</th>', $showHtml);
 
         $savedSublet = $wo->sublets->first();
         $this->assertEquals($sublet->id, (int) $savedSublet->product_id);
@@ -564,10 +574,11 @@ class SubletServiceCatalogTest extends TestCase
         $this->assertStringNotContainsString('sublet-unit-selling', $editHtml);
         $this->assertStringNotContainsString('class="sublet-cost', $editHtml);
 
-        // Print hides vendor cost, vendor name, and profit
+        // Print hides vendor cost, vendor name, profit, and shows "Jasa" (not "Jasa Sublet")
         $printHtml = $this->get(route('job-orders.print', $wo->id))->assertOk()->getContent();
         $this->assertStringContainsString('Cat Bumper', $printHtml);
         $this->assertStringContainsString('324.000', $printHtml);
+        $this->assertStringNotContainsString('Jasa Sublet', $printHtml);
         $this->assertStringNotContainsString('Bengkel Bubut Alpha', $printHtml);
         $this->assertSame(0, preg_match('/(?<!\d)120\.000/', $printHtml));
         $this->assertSame(0, preg_match('/(?<!\d)204\.000/', $printHtml));

@@ -95,7 +95,7 @@
                         <div>
                             <label class="block text-sm font-medium text-gray-300 mb-1">Harga Beli</label>
                             <div class="bg-gray-600 text-white p-2 rounded">
-                                {{ number_format($movement_item->buying_price, 2) }}</div>
+                                {{ 'Rp ' . number_format($movement_item->buying_price, 0, ',', '.') }}</div>
                         </div>
                     </div>
                 </div>

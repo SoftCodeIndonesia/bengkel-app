@@ -32,7 +32,7 @@ class CustomerVehicleController extends Controller
             });
         }
 
-        $data = $data->select('*');
+        $data = $data->select('*')->orderByDesc('customer_vehicle.id');
         return DataTables::of($data)
             ->addIndexColumn()
             ->addColumn('customer_name', function ($row) {

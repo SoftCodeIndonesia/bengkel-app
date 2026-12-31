@@ -23,6 +23,12 @@
             color: #ef4444;
             /* Warna merah */
         }
+
+        input::placeholder,
+        textarea::placeholder {
+            color: #9ca3af !important;
+            opacity: 1 !important;
+        }
     </style>
 </head>
 
@@ -41,23 +47,84 @@
     <script>
         var base_url = $('body').data('url');
 
-        document.getElementsByClassName('numeric-input').addEventListener('input', function(e) {
-            // Hanya izinkan angka 0-9
-            this.value = this.value.replace(/[^0-9]/g, '');
-
+        document.addEventListener('input', function(e) {
+            if (e.target && e.target.classList && e.target.classList.contains('numeric-input')) {
+                e.target.value = e.target.value.replace(/[^0-9]/g, '');
+            }
+            if (e.target && e.target.classList && e.target.classList.contains('rupiah-input')) {
+                window.formatRupiahInput(e.target);
+            }
         });
 
-        function formatRupiah(angka) {
-            if (!angka) return '';
+        window.parseRupiah = function(val) {
+            if (val === null || val === undefined) return 0;
+            if (typeof val === 'number') return isNaN(val) ? 0 : val;
+            let s = String(val).trim();
+            if (!s) return 0;
+            const negative = s.startsWith('-');
+            if (s.includes(',')) {
+                s = s.replace(/[^0-9,]/g, '').replace(',', '.');
+            } else if (/^\D*\d{1,3}(\.\d{3})+$/.test(s)) {
+                s = s.replace(/[^0-9]/g, '');
+            } else if (/^\D*\d+\.\d{1,2}$/.test(s)) {
+                s = s.replace(/[^0-9.]/g, '');
+            } else {
+                s = s.replace(/[^0-9]/g, '');
+            }
+            const num = parseFloat(s) || 0;
+            return negative ? -num : num;
+        };
 
-            angka = parseInt(angka, 10);
-            return angka.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        function formatRupiah(angka) {
+            if (angka === null || angka === undefined || angka === '') return '';
+            const num = Math.round(Number(angka) || 0);
+            const sign = num < 0 ? '-' : '';
+            return sign + Math.abs(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
         }
+        window.formatRupiah = formatRupiah;
+
+        window.formatRp = function(angka) {
+            const num = Math.round(Number(angka) || 0);
+            return (num < 0 ? '-' : '') + 'Rp ' + Math.abs(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        };
+
+        window.formatRupiahInput = function(el) {
+            if (!el) return;
+            const raw = String(el.value ?? '').trim();
+            if (raw === '') return;
+            const allowZero = el.dataset.allowZero === '1';
+            const num = Math.round(window.parseRupiah(raw));
+            if (num === 0 && !allowZero && raw.replace(/\D/g, '') === '') {
+                el.value = '';
+                return;
+            }
+            el.value = 'Rp ' + Math.abs(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        };
+
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.rupiah-input').forEach(function(el) {
+                if (el.value !== '') {
+                    window.formatRupiahInput(el);
+                }
+            });
+        });
+
+        // Strip formatting before any form submits so numeric backend validation passes cleanly.
+        document.addEventListener('submit', function(e) {
+            const form = e.target;
+            if (!form || !form.querySelectorAll) return;
+            form.querySelectorAll('.rupiah-input').forEach(function(el) {
+                if (el.disabled) return;
+                const raw = String(el.value ?? '').trim();
+                if (raw === '') return;
+                el.value = String(Math.round(window.parseRupiah(raw)));
+            });
+        }, true);
 
         function originalNumber(angka) {
             if (!angka) return '';
 
-            angka = parseInt(angka.replace(/\D/g, ''));
+            angka = parseInt(String(angka).replace(/\D/g, ''), 10);
             return angka;
         }
     </script>

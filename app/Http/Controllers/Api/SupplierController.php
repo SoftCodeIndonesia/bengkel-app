@@ -23,6 +23,8 @@ class SupplierController extends Controller
                 };
             }
 
+            $data->orderByDesc('id');
+
             return DataTables::of($data)
                 ->addIndexColumn()
                 ->addColumn('action', function ($row) {

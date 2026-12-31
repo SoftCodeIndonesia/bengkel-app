@@ -108,7 +108,7 @@
                         <input type="hidden" name="customer_id" value="{{ old('customer_id', $sale->customer_id) }}" />
                         <input type="text" id="customer_name" value="{{ old('customer_name', $sale->customer_name) }}"
                             name="customer_name"
-                            class="bg-gray-700 border disabled border-gray-600 placeholder-gray-300 text-white text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"
+                            class="bg-gray-700 border disabled border-gray-600 placeholder-gray-400 text-white text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"
                             placeholder="Cari Pelanggan....." required>
                         <button type="button" id="modal-select-customer"
                             class="absolute top-0 end-0 p-2.5 h-full text-sm font-medium text-white bg-gray-500 rounded-e-lg border border-gray-500 hover:bg-gray-500 focus:ring-4 focus:outline-none focus:ring-blue-300 "><svg
@@ -641,6 +641,7 @@
 
             });
             var table = $('#product-table-list').DataTable({
+                order: [],
                 processing: true,
                 serverSide: true,
                 autoWidth: false,
@@ -795,6 +796,7 @@
             }
 
             var tableCustomer = $('#customer-table-list').DataTable({
+                order: [],
                 processing: true,
                 serverSide: true,
                 ajax: {

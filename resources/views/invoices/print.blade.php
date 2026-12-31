@@ -128,10 +128,10 @@
                                 <tr class="border-gray-200">
                                     <td class="py-1 px-2 text-left">{{ $item->product->name }}</td>
                                     <td class="py-1 px-2 text-left">{{ ucfirst($item->product->tipe ?? '') }}</td>
-                                    <td class="py-1 px-2 text-end">Rp{{ number_format($item->unit_price, 0, ',', '.') }}
+                                    <td class="py-1 px-2 text-end">Rp {{ number_format($item->unit_price, 0, ',', '.') }}
                                     </td>
-                                    <td class="py-1 px-2 text-end">{{ $item->quantity }}</td>
-                                    <td class="py-1 px-2 text-end">Rp{{ number_format($item->total_price, 0, ',', '.') }}
+                                    <td class="py-1 px-2 text-end">{{ rtrim(rtrim(number_format((float) $item->quantity, 2, '.', ''), '0'), '.') ?: '0' }}</td>
+                                    <td class="py-1 px-2 text-end">Rp {{ number_format($item->total_price, 0, ',', '.') }}
                                     </td>
                                 </tr>
                             @endforeach
@@ -146,22 +146,17 @@
                                         {{ $item->product->tipe == 'jasa' ? '' : 'Rp ' . number_format($item->unit_price, 0, ',', '.') }}
                                     </td>
                                     <td class="py-1 px-2 text-end">
-                                        {{ $item->quantity }}</td>
+                                        {{ rtrim(rtrim(number_format((float) $item->quantity, 2, '.', ''), '0'), '.') ?: '0' }}</td>
                                     <td class="py-1 px-2 text-end">Rp
                                         {{ number_format($item->total_price, 0, ',', '.') }}</td>
                                 </tr>
                             @endforeach
                             @foreach (($reference->sublets ?? collect())->where('status', '!=', 'cancelled') as $sublet)
-                                @php
-                                    $subletUnitPrice = (float) $sublet->quantity > 0
-                                        ? (float) $sublet->selling_price / (float) $sublet->quantity
-                                        : (float) $sublet->selling_price;
-                                @endphp
                                 <tr>
                                     <td class="py-1 px-2 text-left">{{ $sublet->service_name }}</td>
-                                    <td class="py-1 px-2 text-left">Jasa Sublet</td>
-                                    <td class="py-1 px-2 text-end">Rp {{ number_format($subletUnitPrice, 0, ',', '.') }}</td>
-                                    <td class="py-1 px-2 text-end">{{ $sublet->quantity }}</td>
+                                    <td class="py-1 px-2 text-left">Jasa</td>
+                                    <td class="py-1 px-2 text-end"></td>
+                                    <td class="py-1 px-2 text-end">{{ rtrim(rtrim(number_format((float) $sublet->quantity, 2, '.', ''), '0'), '.') ?: '0' }}</td>
                                     <td class="py-1 px-2 text-end">Rp {{ number_format((float) $sublet->selling_price, 0, ',', '.') }}</td>
                                 </tr>
                             @endforeach
@@ -178,7 +173,7 @@
                                     ({{ $invoice->diskon_value }}%)
                                 @else
                                     Rp
-                                    {{ number_format($invoice->diskon_value, 2, ',', '.') }}
+                                    {{ number_format($invoice->diskon_value, 0, ',', '.') }}
                                 @endif
                             </td>
                         </tr>
@@ -196,7 +191,7 @@
 
         @if ($invoice->payment_type === 'installment' && $invoice->paymentTerms->count() > 0)
             <div class="px-2 rounded-lg border-gray-600 mt-4">
-                <p class="font-bold mb-1">Jadwal Pembayaran Bertahap</p>
+                <p class="font-bold mb-1">Pembayaran</p>
                 <table style="width: 100%; border-collapse: collapse;">
                     <thead style="background-color: gray">
                         <tr>

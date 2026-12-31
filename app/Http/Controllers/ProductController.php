@@ -16,7 +16,7 @@ class ProductController extends Controller
     public function index(Request $request)
     {
         if ($request->ajax()) {
-            $data = Product::where('tipe', '!=', 'jasa')->select('*');
+            $data = Product::where('tipe', '!=', 'jasa')->select('*')->orderByDesc('id');
 
             return DataTables::of($data)
                 ->addIndexColumn()
@@ -59,7 +59,7 @@ class ProductController extends Controller
     public function info(Request $request)
     {
         if ($request->ajax()) {
-            $data = Product::where('tipe', '!=', 'jasa')->select('*');
+            $data = Product::where('tipe', '!=', 'jasa')->select('*')->orderByDesc('id');
 
             return DataTables::of($data)
                 ->addIndexColumn()

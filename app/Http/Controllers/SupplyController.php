@@ -22,7 +22,8 @@ class SupplyController extends Controller
     {
         if ($request->ajax()) {
             $supplies = Supply::with(['salesOrder', 'salesOrder.items', 'jobOrder.customerVehicle.customer', 'jobOrder.customerVehicle.vehicle', 'creator'])
-                ->select('supplies.*');
+                ->select('supplies.*')
+                ->orderByDesc('supplies.id');
 
             return DataTables::of($supplies)
                 ->addIndexColumn()
@@ -88,7 +89,8 @@ class SupplyController extends Controller
     public function supplyDatatable(Request $request)
     {
         $supplies = Supply::with(['jobOrder.customerVehicle.customer', 'items', 'items.product', 'jobOrder.customerVehicle.vehicle', 'creator'])
-            ->select('supplies.*');
+            ->select('supplies.*')
+            ->orderByDesc('supplies.id');
 
         return DataTables::of($supplies)
             ->addIndexColumn()

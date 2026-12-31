@@ -114,6 +114,8 @@ class MovementController extends Controller
         $totalServices = $orderItems->sum('total_price');
         $grandTotal = $totalSales + $totalServices;
 
+        $movements->orderByDesc('movements.id');
+
         return DataTables::of($movements)
             ->with([
                 'total_sales' => $totalSales,

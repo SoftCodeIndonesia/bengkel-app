@@ -394,7 +394,7 @@ class PurchaseController extends Controller
 
     public function data()
     {
-        $purchases = Purchase::query();
+        $purchases = Purchase::query()->orderByDesc('created_at')->orderByDesc('id');
 
         return datatables()->of($purchases)
             ->addIndexColumn()

@@ -166,7 +166,7 @@
                         </div>
                         <h3 class="text-lg font-semibold text-white">Total Penjualan</h3>
                         <p class="text-2xl font-bold text-green-400 mt-2" id="total-sales">
-                            Rp {{ number_format($summaryData['total_sales'], 2) }}
+                            Rp {{ number_format($summaryData['total_sales'], 0, ',', '.') }}
                         </p>
                         <p class="text-sm text-gray-400 mt-1">Pendapatan dari sales</p>
                     </div>
@@ -184,7 +184,7 @@
                         </div>
                         <h3 class="text-lg font-semibold text-white">Total Services</h3>
                         <p class="text-2xl font-bold text-blue-400 mt-2" id="total-services">
-                            Rp {{ number_format($summaryData['total_services'], 2) }}
+                            Rp {{ number_format($summaryData['total_services'], 0, ',', '.') }}
                         </p>
                         <p class="text-sm text-gray-400 mt-1">Pendapatan dari job order</p>
                     </div>
@@ -202,7 +202,7 @@
                         </div>
                         <h3 class="text-lg font-semibold text-white">Total Keseluruhan</h3>
                         <p class="text-2xl font-bold text-purple-400 mt-2" id="grand-total">
-                            Rp {{ number_format($summaryData['grand_total'], 2) }}
+                            Rp {{ number_format($summaryData['grand_total'], 0, ',', '.') }}
                         </p>
                         <p class="text-sm text-gray-400 mt-1">Total pendapatan</p>
                     </div>
@@ -319,6 +319,7 @@
                 });
 
                 var table = $('#movements-table').DataTable({
+                    order: [],
                     processing: true,
                     serverSide: true,
                     ajax: {

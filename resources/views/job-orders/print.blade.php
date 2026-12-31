@@ -136,9 +136,9 @@
                                     <td class="px-4  text-right">{{ $item->quantity }}
                                     </td>
                                     <td class="px-4  text-right">
-                                        {{ number_format($item->unit_price, 0, ',', '.') }}</td>
+                                        Rp {{ number_format($item->unit_price, 0, ',', '.') }}</td>
                                     <td class="px-2  text-right">
-                                        {{ number_format($item->total_price, 0, ',', '.') }}</td>
+                                        Rp {{ number_format($item->total_price, 0, ',', '.') }}</td>
 
                                 </tr>
                                 @php
@@ -153,11 +153,11 @@
                                     <td class="px-2">{{ $index }}</td>
                                     <td class="px-4 " width="40%">{{ $item->product->name }}</td>
                                     <td class="px-4">Jasa</td>
-                                    <td class="px-4 text-right">{{ $item->quantity }}
+                                    <td class="px-4 text-right">{{ rtrim(rtrim(number_format((float) $item->quantity, 2, '.', ''), '0'), '.') ?: '0' }}
                                     </td>
                                     <td class="px-4 text-right"></td>
                                     <td class="px-2 text-right">
-                                        {{ number_format($item->total_price, 0, ',', '.') }}</td>
+                                        Rp {{ number_format($item->total_price, 0, ',', '.') }}</td>
 
                                 </tr>
                                 @php
@@ -166,18 +166,13 @@
                             @endif
                         @endforeach
                         @foreach ($jobOrder->sublets->where('status', '!=', 'cancelled') as $sublet)
-                            @php
-                                $subletUnitPrice = (float) $sublet->quantity > 0
-                                    ? (float) $sublet->selling_price / (float) $sublet->quantity
-                                    : (float) $sublet->selling_price;
-                            @endphp
                             <tr class="border">
                                 <td class="px-2">{{ $index }}</td>
                                 <td class="px-4" width="40%">{{ $sublet->service_name }}</td>
-                                <td class="px-4">Jasa Sublet</td>
-                                <td class="px-4 text-right">{{ $sublet->quantity }}</td>
-                                <td class="px-4 text-right">{{ number_format($subletUnitPrice, 0, ',', '.') }}</td>
-                                <td class="px-2 text-right">{{ number_format($sublet->selling_price, 0, ',', '.') }}</td>
+                                <td class="px-4">Jasa</td>
+                                <td class="px-4 text-right">{{ rtrim(rtrim(number_format((float) $sublet->quantity, 2, '.', ''), '0'), '.') ?: '0' }}</td>
+                                <td class="px-4 text-right"></td>
+                                <td class="px-2 text-right">Rp {{ number_format($sublet->selling_price, 0, ',', '.') }}</td>
                             </tr>
                             @php
                                 $index++;
@@ -209,14 +204,14 @@
                                         ({{ $jobOrder->diskon_value }}%)
                                     @else
                                         Rp
-                                        {{ number_format($jobOrder->diskon_value, 2, ',', '.') }}
+                                        {{ number_format($jobOrder->diskon_value, 0, ',', '.') }}
                                     @endif
                                 </td>
                             </tr>
                             <tr>
                                 <th class="text-left px-2" width="100px">Total</th>
                                 <td class="text-right font-bold px-2">Rp
-                                    {{ number_format($jobOrder->total, 2, ',', '.') }}</td>
+                                    {{ number_format($jobOrder->total, 0, ',', '.') }}</td>
                             </tr>
                         </thead>
                     </table>

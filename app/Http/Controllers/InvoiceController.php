@@ -56,7 +56,7 @@ class InvoiceController extends Controller
                     $invoices->orderBy($columnOrder[$order['column']], $order['dir']);
                 }
             } else {
-                $invoices->orderBy('date', 'DESC');
+                $invoices->orderBy('date', 'DESC')->orderByDesc('id');
             }
 
             return DataTables::of($invoices)
@@ -149,6 +149,8 @@ class InvoiceController extends Controller
             // if ($request->has('status') && !empty($request->status)) {
             //     $invoices->where('status', $request->status);
             // }
+
+            $invoices->orderByDesc('date')->orderByDesc('id');
 
             return DataTables::of($invoices)
                 ->addIndexColumn()

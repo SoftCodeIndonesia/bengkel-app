@@ -165,6 +165,7 @@
             let selectedProducts = [];
 
             var table = $('#product-table-list').DataTable({
+                order: [],
                 processing: true,
                 serverSide: true,
                 ajax: {

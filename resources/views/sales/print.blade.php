@@ -96,14 +96,14 @@
                                     ({{ $sale->diskon_value }}%)
                                 @else
                                     Rp
-                                    {{ number_format($sale->diskon_value, 2, ',', '.') }}
+                                    {{ number_format($sale->diskon_value, 0, ',', '.') }}
                                 @endif
                             </td>
                         </tr>
                         <tr>
                             <th class="text-left px-2" width="100px">Total</th>
                             <td class="text-right font-bold px-2">Rp
-                                {{ number_format($sale->total, 2, ',', '.') }}</td>
+                                {{ number_format($sale->total, 0, ',', '.') }}</td>
                         </tr>
                     </thead>
                 </table>

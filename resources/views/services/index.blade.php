@@ -62,8 +62,9 @@
                             <th class="p-3">No</th>
                             <th class="p-3">Nama Jasa</th>
                             <th class="p-3">Kategori</th>
+                            <th class="p-3">Vendor</th>
                             <th class="p-3">Harga</th>
-                            <th class="p-3">FRT / Vendor Sublet</th>
+                            <th class="p-3">FRT</th>
                             <th class="p-3 text-right">Aksi</th>
                         </tr>
                     </thead>
@@ -105,6 +106,7 @@
             const table = $('#datatables-index').DataTable({
                 processing: true,
                 serverSide: true,
+                order: [],
                 ajax: {
                     url: "{{ route('services.index') }}",
                     data: function(d) {
@@ -120,21 +122,27 @@
                     },
                     {
                         data: 'name',
-                        name: 'name'
+                        name: 'products.name'
                     },
                     {
                         data: 'category_badge',
-                        name: 'tipe',
+                        name: 'products.tipe',
                         orderable: true,
                         searchable: false
                     },
                     {
+                        data: 'vendor_name',
+                        name: 'vendor_name',
+                        orderable: false,
+                        searchable: true
+                    },
+                    {
                         data: 'formatted_price',
-                        name: 'unit_price'
+                        name: 'products.unit_price'
                     },
                     {
                         data: 'formatted_frt',
-                        name: 'stok',
+                        name: 'products.stok',
                         orderable: false,
                         searchable: false
                     },

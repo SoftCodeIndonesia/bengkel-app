@@ -169,14 +169,78 @@ class CashTransactionService
 
     public function recalculatePayableStatus(Invoice|Bill $payable, ?PaymentTerm $term = null): void
     {
-        if ($term) {
+        if ($payable->payment_type === 'installment') {
+            $terms = PaymentTerm::query()
+                ->lockForUpdate()
+                ->where('payable_type', $payable->getMorphClass())
+                ->where('payable_id', $payable->id)
+                ->orderBy('sequence')
+                ->orderBy('id')
+                ->get();
+
+            if ($terms->isNotEmpty()) {
+                $allocated = [];
+                $capacity = [];
+                $termIndex = [];
+                foreach ($terms as $idx => $t) {
+                    $allocated[$t->id] = 0.0;
+                    $capacity[$t->id] = round((float) $t->amount, 2);
+                    $termIndex[$t->id] = $idx;
+                }
+
+                $transactions = $payable->cashTransactions()
+                    ->orderBy('transaction_date')
+                    ->orderBy('id')
+                    ->get();
+
+                $count = $terms->count();
+
+                foreach ($transactions as $tx) {
+                    $rem = round((float) $tx->amount, 2);
+                    if ($rem <= 0) {
+                        continue;
+                    }
+
+                    $startIdx = 0;
+                    if ($tx->payment_term_id && isset($termIndex[$tx->payment_term_id])) {
+                        $targetIdx = $termIndex[$tx->payment_term_id];
+                        $targetId = $terms[$targetIdx]->id;
+                        $avail = max(0.0, round($capacity[$targetId] - $allocated[$targetId], 2));
+                        if ($avail > 0) {
+                            $take = min($rem, $avail);
+                            $allocated[$targetId] = round($allocated[$targetId] + $take, 2);
+                            $rem = round($rem - $take, 2);
+                        }
+                        $startIdx = $targetIdx + 1;
+                    }
+
+                    for ($offset = 0; $offset < $count && $rem > 0.001; $offset++) {
+                        $idx = ($startIdx + $offset) % $count;
+                        $tId = $terms[$idx]->id;
+                        $avail = max(0.0, round($capacity[$tId] - $allocated[$tId], 2));
+                        if ($avail <= 0.001) {
+                            continue;
+                        }
+                        $take = min($rem, $avail);
+                        $allocated[$tId] = round($allocated[$tId] + $take, 2);
+                        $rem = round($rem - $take, 2);
+                    }
+                }
+
+                foreach ($terms as $t) {
+                    $paid = $allocated[$t->id];
+                    $t->update([
+                        'paid_amount' => $paid,
+                        'status' => $this->resolveStatus($paid, (float) $t->amount),
+                    ]);
+                }
+            }
+        } elseif ($term) {
             $termPaid = round((float) CashTransaction::where('payment_term_id', $term->id)->sum('amount'), 2);
             $termAmount = round((float) $term->amount, 2);
-
-            $termStatus = $this->resolveStatus($termPaid, $termAmount);
             $term->update([
                 'paid_amount' => $termPaid,
-                'status' => $termStatus,
+                'status' => $this->resolveStatus($termPaid, $termAmount),
             ]);
         }
 
@@ -253,12 +317,12 @@ class CashTransactionService
                 ]);
             }
 
-            if ($amount > $term->remaining_amount + 0.001) {
+            if ($amount > $payable->remaining_amount + 0.001) {
                 throw ValidationException::withMessages([
                     'amount' => sprintf(
-                        'Nominal melebihi sisa tahapan "%s" (Rp %s).',
-                        $term->name,
-                        number_format($term->remaining_amount, 2, ',', '.')
+                        'Nominal melebihi sisa tagihan %s (Rp %s).',
+                        $label,
+                        number_format($payable->remaining_amount, 0, ',', '.')
                     ),
                 ]);
             }

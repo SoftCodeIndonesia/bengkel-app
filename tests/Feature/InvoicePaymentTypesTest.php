@@ -399,6 +399,7 @@ class InvoicePaymentTypesTest extends TestCase
             ->assertDontSee('220.000')
             ->getContent();
         $this->assertSame(0, preg_match('/(?<!\d)80\.000/', $printHtml));
+        $this->assertStringNotContainsString('Jasa Sublet', $printHtml);
 
         // Pay term 1 -> partial invoice blocks edit, update, and destroy
         $dp = $inv->paymentTerms()->firstOrFail();
@@ -420,13 +421,26 @@ class InvoicePaymentTypesTest extends TestCase
             ->assertSessionHas('error');
         $this->assertNotNull(Invoice::find($inv->id));
 
-        $this->get(route('invoices.show', $inv->id))
+        $showHtml = $this->get(route('invoices.show', $inv->id))
             ->assertOk()
-            ->assertSee('Repaint Bumper Belakang')
+            ->assertSee('Repaint Bumper Belakang (Jasa)')
+            ->assertDontSee('Jasa Sublet')
+            ->assertDontSee('Jadwal Tahapan Pembayaran')
             ->assertSee('DP')
             ->assertSee('CIN/')
             ->assertDontSee('to-paid-button', false)
             ->assertDontSee('Vendor Cat Rahasia')
-            ->assertDontSee('220.000');
+            ->assertDontSee('220.000')
+            ->getContent();
+
+        $posItems = strpos($showHtml, 'Item Invoice');
+        $posPembayaran = strpos($showHtml, '>Pembayaran<');
+        $posRiwayat = strpos($showHtml, '>Riwayat Pembayaran<');
+        $posSubtotal = strpos($showHtml, 'Subtotal:');
+        $this->assertNotFalse($posItems);
+        $this->assertNotFalse($posPembayaran);
+        $this->assertNotFalse($posRiwayat);
+        $this->assertNotFalse($posSubtotal);
+        $this->assertTrue($posItems < $posPembayaran && $posPembayaran < $posRiwayat && $posRiwayat < $posSubtotal);
     }
 }

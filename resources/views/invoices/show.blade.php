@@ -131,9 +131,76 @@
                 </div>
             </div>
 
+            <div class="my-6">
+                <h3 class="text-lg font-medium text-gray-300 mb-3">Item Invoice</h3>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full bg-gray-700 rounded-lg overflow-hidden">
+                        <thead class="bg-gray-600 text-gray-300">
+                            <tr>
+                                <th class="py-3 px-4 text-left">Produk/Jasa</th>
+                                <th class="py-3 px-4 text-right">Grade</th>
+                                <th class="py-3 px-4 text-right">Harga Satuan</th>
+                                <th class="py-3 px-4 text-right">Jumlah</th>
+                                <th class="py-3 px-4 text-right">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-600">
+                            @if ($invoice->tipe === 'sales')
+                                @foreach ($ref->items ?? [] as $item)
+                                    <tr>
+                                        <td class="py-3 px-4 text-white">{{ $item->product->name }}</td>
+                                        <td class="py-3 px-4 text-right text-white">{{ $item->product->grade ?? '-' }}</td>
+                                        <td class="py-3 px-4 text-right text-white">Rp
+                                            {{ number_format($item->unit_price, 0, ',', '.') }}</td>
+                                        <td class="py-3 px-4 text-right text-white">{{ rtrim(rtrim(number_format((float) $item->quantity, 2, '.', ''), '0'), '.') ?: '0' }}</td>
+                                        <td class="py-3 px-4 text-right text-white">Rp
+                                            {{ number_format($item->total_price, 0, ',', '.') }}</td>
+                                    </tr>
+                                @endforeach
+                            @else
+                                @foreach ($ref->orderItems ?? [] as $item)
+                                    <tr>
+                                        <td class="py-3 px-4 text-white">{{ $item->product->name }}
+                                            ({{ $item->product->tipe === 'barang' ? 'Sparepart' : 'Jasa' }})
+                                        </td>
+                                        <td class="py-3 px-4 text-right text-white">
+                                            @php
+                                                $clases = [
+                                                    'Genuine' => 'bg-green-500 text-white',
+                                                    'OEM 1' => 'bg-yellow-500 text-white',
+                                                    'OEM 2' => 'bg-red-500 text-white',
+                                                    '-' => 'bg-blue-500 text-white',
+                                                ];
+                                            @endphp
+                                            <span
+                                                class="text-xs font-medium me-2 px-2.5 py-0.5 rounded-sm {{ $clases[$item->product->grade ?? '-'] ?? 'bg-blue-500 text-white' }}">{{ $item->product->grade ?? '-' }}</span>
+                                        </td>
+                                        <td class="py-3 px-4 text-right text-white">
+                                            {{ $item->product->tipe === 'jasa' ? '' : 'Rp ' . number_format($item->unit_price, 0, ',', '.') }}
+                                        </td>
+                                        <td class="py-3 px-4 text-right text-white">{{ rtrim(rtrim(number_format((float) $item->quantity, 2, '.', ''), '0'), '.') ?: '0' }}</td>
+                                        <td class="py-3 px-4 text-right text-white">Rp
+                                            {{ number_format($item->total_price, 0, ',', '.') }}</td>
+                                    </tr>
+                                @endforeach
+                                @foreach (($ref->sublets ?? collect())->where('status', '!=', 'cancelled') as $sublet)
+                                    <tr>
+                                        <td class="py-3 px-4 text-white">{{ $sublet->service_name }} (Jasa)</td>
+                                        <td class="py-3 px-4 text-right text-white">-</td>
+                                        <td class="py-3 px-4 text-right text-white"></td>
+                                        <td class="py-3 px-4 text-right text-white">{{ rtrim(rtrim(number_format((float) $sublet->quantity, 2, '.', ''), '0'), '.') ?: '0' }}</td>
+                                        <td class="py-3 px-4 text-right text-white">Rp {{ number_format((float) $sublet->selling_price, 0, ',', '.') }}</td>
+                                    </tr>
+                                @endforeach
+                            @endif
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
             @if ($invoice->payment_type === 'installment' && $invoice->paymentTerms->count() > 0)
                 <div class="my-6">
-                    <h3 class="text-lg font-medium text-gray-300 mb-3">Jadwal Tahapan Pembayaran</h3>
+                    <h3 class="text-lg font-medium text-gray-300 mb-3">Pembayaran</h3>
                     <div class="overflow-x-auto">
                         <table class="min-w-full bg-gray-700 rounded-lg overflow-hidden text-sm">
                             <thead class="bg-gray-600 text-gray-300">
@@ -171,7 +238,7 @@
 
             @if ($invoice->cashTransactions->count() > 0)
                 <div class="my-6">
-                    <h3 class="text-lg font-medium text-gray-300 mb-3">Riwayat Cash IN</h3>
+                    <h3 class="text-lg font-medium text-gray-300 mb-3">Riwayat Pembayaran</h3>
                     <div class="overflow-x-auto">
                         <table class="min-w-full bg-gray-700 rounded-lg overflow-hidden text-sm">
                             <thead class="bg-gray-600 text-gray-300">
@@ -198,77 +265,6 @@
                     </div>
                 </div>
             @endif
-
-            <div class="my-6">
-                <h3 class="text-lg font-medium text-gray-300 mb-3">Item Invoice</h3>
-                <div class="overflow-x-auto">
-                    <table class="min-w-full bg-gray-700 rounded-lg overflow-hidden">
-                        <thead class="bg-gray-600 text-gray-300">
-                            <tr>
-                                <th class="py-3 px-4 text-left">Produk/Jasa</th>
-                                <th class="py-3 px-4 text-right">Grade</th>
-                                <th class="py-3 px-4 text-right">Harga Satuan</th>
-                                <th class="py-3 px-4 text-right">Jumlah</th>
-                                <th class="py-3 px-4 text-right">Total</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-600">
-                            @if ($invoice->tipe === 'sales')
-                                @foreach ($ref->items ?? [] as $item)
-                                    <tr>
-                                        <td class="py-3 px-4 text-white">{{ $item->product->name }}</td>
-                                        <td class="py-3 px-4 text-right text-white">{{ $item->product->grade ?? '-' }}</td>
-                                        <td class="py-3 px-4 text-right text-white">Rp
-                                            {{ number_format($item->unit_price, 0, ',', '.') }}</td>
-                                        <td class="py-3 px-4 text-right text-white">{{ $item->quantity }}</td>
-                                        <td class="py-3 px-4 text-right text-white">Rp
-                                            {{ number_format($item->total_price, 0, ',', '.') }}</td>
-                                    </tr>
-                                @endforeach
-                            @else
-                                @foreach ($ref->orderItems ?? [] as $item)
-                                    <tr>
-                                        <td class="py-3 px-4 text-white">{{ $item->product->name }}
-                                            ({{ $item->product->tipe === 'barang' ? 'Sparepart' : 'Jasa' }})
-                                        </td>
-                                        <td class="py-3 px-4 text-right text-white">
-                                            @php
-                                                $clases = [
-                                                    'Genuine' => 'bg-green-500 text-white',
-                                                    'OEM 1' => 'bg-yellow-500 text-white',
-                                                    'OEM 2' => 'bg-red-500 text-white',
-                                                    '-' => 'bg-blue-500 text-white',
-                                                ];
-                                            @endphp
-                                            <span
-                                                class="text-xs font-medium me-2 px-2.5 py-0.5 rounded-sm {{ $clases[$item->product->grade ?? '-'] ?? 'bg-blue-500 text-white' }}">{{ $item->product->grade ?? '-' }}</span>
-                                        </td>
-                                        <td class="py-3 px-4 text-right text-white">Rp
-                                            {{ number_format($item->unit_price, 0, ',', '.') }}</td>
-                                        <td class="py-3 px-4 text-right text-white">{{ $item->quantity }}</td>
-                                        <td class="py-3 px-4 text-right text-white">Rp
-                                            {{ number_format($item->total_price, 0, ',', '.') }}</td>
-                                    </tr>
-                                @endforeach
-                                @foreach (($ref->sublets ?? collect())->where('status', '!=', 'cancelled') as $sublet)
-                                    @php
-                                        $subletUnitPrice = (float) $sublet->quantity > 0
-                                            ? (float) $sublet->selling_price / (float) $sublet->quantity
-                                            : (float) $sublet->selling_price;
-                                    @endphp
-                                    <tr>
-                                        <td class="py-3 px-4 text-white">{{ $sublet->service_name }} (Jasa Sublet)</td>
-                                        <td class="py-3 px-4 text-right text-white">-</td>
-                                        <td class="py-3 px-4 text-right text-white">Rp {{ number_format($subletUnitPrice, 0, ',', '.') }}</td>
-                                        <td class="py-3 px-4 text-right text-white">{{ $sublet->quantity }}</td>
-                                        <td class="py-3 px-4 text-right text-white">Rp {{ number_format((float) $sublet->selling_price, 0, ',', '.') }}</td>
-                                    </tr>
-                                @endforeach
-                            @endif
-                        </tbody>
-                    </table>
-                </div>
-            </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 my-6 gap-6">
                 <div class="md:col-span-2"></div>

@@ -15,7 +15,7 @@ class ServicePackageController extends Controller
     public function index(Request $request)
     {
         if ($request->ajax()) {
-            $packages = ServicePackage::withCount('items')->get();
+            $packages = ServicePackage::withCount('items')->orderByDesc('id')->get();
 
             return DataTables::of($packages)
                 ->addIndexColumn()

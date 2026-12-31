@@ -117,6 +117,7 @@
     <script>
         $(document).ready(function() {
             $('#productsTable').DataTable({
+                order: [],
                 processing: true,
                 serverSide: true,
                 ajax: "{{ route('products.index') }}",

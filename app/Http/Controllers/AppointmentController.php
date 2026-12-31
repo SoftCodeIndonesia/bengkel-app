@@ -15,7 +15,8 @@ class AppointmentController extends Controller
     {
         if ($request->ajax()) {
             $appointments = Appointment::with(['customer', 'vehicle'])
-                ->select('appointments.*');
+                ->select('appointments.*')
+                ->orderByDesc('appointments.id');
 
             return DataTables::of($appointments)
                 ->addIndexColumn()

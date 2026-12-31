@@ -17,7 +17,7 @@ class SalesController extends Controller
     public function index(Request $request)
     {
         if ($request->ajax()) {
-            $sales = Sales::with('customer');
+            $sales = Sales::with('customer')->orderByDesc('sales_date')->orderByDesc('id');
 
             return DataTables::of($sales)
                 ->addIndexColumn()

@@ -161,19 +161,15 @@
 
             const formatRp = (val) => 'Rp ' + new Intl.NumberFormat('id-ID', {
                 minimumFractionDigits: 0,
-                maximumFractionDigits: 2,
-            }).format(val);
+                maximumFractionDigits: 0,
+            }).format(Math.round(Number(val) || 0));
 
             const parseTotal = () => {
                 const el = document.querySelector(totalSelector);
                 if (!el) return 0;
                 const raw = String(el.value ?? el.textContent ?? '').trim();
                 if (!raw) return 0;
-                // Handle Indonesian formatting like "1.250.000,50" or raw numeric "1250000.50"
-                const cleaned = raw.includes(',')
-                    ? raw.replace(/[^0-9,-]/g, '').replace(/\./g, '').replace(',', '.')
-                    : (/\.\d{3}(\.|$)/.test(raw) ? raw.replace(/[^0-9-]/g, '') : raw.replace(/[^0-9.-]/g, ''));
-                return parseFloat(cleaned) || 0;
+                return window.parseRupiah ? window.parseRupiah(raw) : (parseFloat(raw.replace(/[^0-9.-]/g, '')) || 0);
             };
 
             const snapshotRows = () => {
@@ -190,12 +186,12 @@
                 const docTotal = parseTotal();
                 let sum = 0;
                 termsBody.querySelectorAll('.ptb-term-amount').forEach(input => {
-                    sum += parseFloat(input.value) || 0;
+                    sum += window.parseRupiah ? window.parseRupiah(input.value) : (parseFloat(input.value) || 0);
                 });
                 const diff = Math.round((docTotal - sum) * 100) / 100;
                 summaryTotal.textContent = formatRp(docTotal);
                 summarySum.textContent = formatRp(sum);
-                summaryDiff.textContent = formatRp(diff);
+                summaryDiff.textContent = (diff < 0 ? '-' : '') + formatRp(Math.abs(diff));
                 summaryDiff.classList.toggle('text-green-400', Math.abs(diff) <= 0.01);
                 summaryDiff.classList.toggle('text-red-400', Math.abs(diff) > 0.01);
             };
@@ -208,7 +204,8 @@
                 for (let i = 0; i < count; i++) {
                     const row = termsState[i] || { name: '', amount: '', due_date: '' };
                     const safeName = String(row.name || '').replace(/"/g, '&quot;');
-                    const safeAmount = row.amount ?? '';
+                    const rawAmt = row.amount ?? '';
+                    const safeAmount = rawAmt === '' ? '' : Math.round(window.parseRupiah ? window.parseRupiah(rawAmt) : (parseFloat(rawAmt) || 0));
                     const safeDue = String(row.due_date || '').replace(/"/g, '&quot;');
                     const placeholder = i === 0 ? 'DP' : (i === count - 1 ? 'Pelunasan' : `Progress ${i}`);
 
@@ -222,9 +219,9 @@
                                 class="ptb-term-name w-full bg-gray-700 border border-gray-600 rounded-md text-white px-2 py-1.5 text-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
                         </td>
                         <td class="px-3 py-2">
-                            <input type="number" step="0.01" min="0.01" name="terms[${i}][amount]" value="${safeAmount}" placeholder="0"
+                            <input type="text" inputmode="numeric" name="terms[${i}][amount]" value="${safeAmount}" placeholder="Rp 0"
                                 ${isInstallment ? 'required' : 'disabled'}
-                                class="ptb-term-amount w-full bg-gray-700 border border-gray-600 rounded-md text-white px-2 py-1.5 text-sm text-right focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                                class="ptb-term-amount rupiah-input w-full bg-gray-700 border border-gray-600 rounded-md text-white px-2 py-1.5 text-sm text-right focus:outline-none focus:ring-blue-500 focus:border-blue-500">
                         </td>
                         <td class="px-3 py-2">
                             <input type="date" name="terms[${i}][due_date]" value="${safeDue}"
@@ -232,7 +229,11 @@
                                 class="ptb-term-due w-full bg-gray-700 border border-gray-600 rounded-md text-white px-2 py-1.5 text-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
                         </td>
                     `;
-                    tr.querySelector('.ptb-term-amount').addEventListener('input', updateSummary);
+                    const amtEl = tr.querySelector('.ptb-term-amount');
+                    if (amtEl.value !== '' && window.formatRupiahInput) {
+                        window.formatRupiahInput(amtEl);
+                    }
+                    amtEl.addEventListener('input', updateSummary);
                     termsBody.appendChild(tr);
                 }
                 updateSummary();

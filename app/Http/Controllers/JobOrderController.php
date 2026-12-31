@@ -56,12 +56,16 @@ class JobOrderController extends Controller
                 $data->where('status', '!=', 'estimation');
             }
 
-            foreach ($request->order as $key => $value) {
-                if ($value['column'] == 0 || $value['column'] == 4) {
-                    $data->orderBy('service_at', $value['dir']);
-                } else {
-                    $data->orderBy('total', $value['dir']);
+            if (!empty($request->order)) {
+                foreach ($request->order as $key => $value) {
+                    if ($value['column'] == 0 || $value['column'] == 4) {
+                        $data->orderBy('service_at', $value['dir']);
+                    } else {
+                        $data->orderBy('total', $value['dir']);
+                    }
                 }
+            } else {
+                $data->orderByDesc('service_at')->orderByDesc('id');
             }
 
             return DataTables::of($data)
@@ -172,7 +176,7 @@ class JobOrderController extends Controller
 
 
 
-        DB::transaction(function () use ($request) {
+        $jobOrder = DB::transaction(function () use ($request) {
 
             if ($request->customer_vehicle_id) {
                 $customerVehicle = CustomerVehicle::find($request->customer_vehicle_id);
@@ -292,8 +296,10 @@ class JobOrderController extends Controller
 
             $this->syncSublets($jobOrder, $request->input('sublets', []));
             $jobOrder->recalculateTotals();
+
+            return $jobOrder;
         });
-        return redirect()->route('job-orders.index')->with('success', 'Job Order berhasil dibuat');
+        return redirect()->route('job-orders.show', $jobOrder->id)->with('success', 'Job Order berhasil dibuat');
     }
 
     public function show(JobOrder $jobOrder)
@@ -308,10 +314,19 @@ class JobOrderController extends Controller
             'invoice',
         ]);
 
-        // dd($jobOrder->statuses());
+        $totalJasa = (float) $jobOrder->orderItems
+            ->filter(fn ($item) => ($item->product->tipe ?? '') === 'jasa')
+            ->sum('price_after_diskon');
 
+        $totalSparepart = (float) $jobOrder->orderItems
+            ->filter(fn ($item) => ($item->product->tipe ?? '') !== 'jasa')
+            ->sum('price_after_diskon');
 
-        return view('job-orders.show', compact('jobOrder'));
+        $totalSublet = (float) $jobOrder->sublets
+            ->where('status', '!=', 'cancelled')
+            ->sum('selling_price');
+
+        return view('job-orders.show', compact('jobOrder', 'totalJasa', 'totalSparepart', 'totalSublet'));
     }
     public function print(string $id)
     {

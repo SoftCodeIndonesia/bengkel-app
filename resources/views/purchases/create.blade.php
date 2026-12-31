@@ -141,7 +141,7 @@
                             class="text-red-500">*</span></label>
                     <div class="relative w-full">
                         <input type="text" id="supplier_name" value="{{ old('supplier_name') }}" name="supplier_name"
-                            class="bg-gray-700 border border-gray-600 placeholder-gray-300 text-white text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"
+                            class="bg-gray-700 border border-gray-600 placeholder-gray-400 text-white text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"
                             placeholder="Cari Supplier....." required>
                         <button type="button" id="modal-select-supplier"
                             class="absolute top-0 end-0 p-2.5 h-full text-sm font-medium text-white bg-gray-500 rounded-e-lg border border-gray-500 hover:bg-gray-500 focus:ring-4 focus:outline-none focus:ring-blue-300 "><svg
@@ -478,6 +478,7 @@
 
 
             var table = $('#product-table-list').DataTable({
+                order: [],
                 processing: true,
                 serverSide: true,
                 ajax: {
@@ -585,6 +586,7 @@
             });
 
             var tableSupplier = $('#supplier-table-list').DataTable({
+                order: [],
                 processing: true,
                 serverSide: true,
                 autoWidth: false,

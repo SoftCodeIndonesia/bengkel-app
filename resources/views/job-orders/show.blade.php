@@ -162,6 +162,27 @@
                 </div>
             </div>
 
+            <!-- Summary Cards: Total Jasa (Tanpa Sublet), Sparepart, Sublet -->
+            @php
+                $cardTotalJasa = $totalJasa ?? $jobOrder->orderItems->filter(fn ($item) => ($item->product->tipe ?? '') === 'jasa')->sum('price_after_diskon');
+                $cardTotalSparepart = $totalSparepart ?? $jobOrder->orderItems->filter(fn ($item) => ($item->product->tipe ?? '') !== 'jasa')->sum('price_after_diskon');
+                $cardTotalSublet = $totalSublet ?? $jobOrder->sublets->where('status', '!=', 'cancelled')->sum('selling_price');
+            @endphp
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <div class="bg-gray-700 p-4 rounded-lg border border-gray-600">
+                    <p class="text-xs uppercase tracking-wide text-gray-400">Total Jasa (Tanpa Sublet)</p>
+                    <p class="text-xl font-bold text-blue-400 mt-1">Rp {{ number_format((float) $cardTotalJasa, 0, ',', '.') }}</p>
+                </div>
+                <div class="bg-gray-700 p-4 rounded-lg border border-gray-600">
+                    <p class="text-xs uppercase tracking-wide text-gray-400">Total Sparepart</p>
+                    <p class="text-xl font-bold text-green-400 mt-1">Rp {{ number_format((float) $cardTotalSparepart, 0, ',', '.') }}</p>
+                </div>
+                <div class="bg-gray-700 p-4 rounded-lg border border-gray-600">
+                    <p class="text-xs uppercase tracking-wide text-gray-400">Total Sublet</p>
+                    <p class="text-xl font-bold text-purple-300 mt-1">Rp {{ number_format((float) $cardTotalSublet, 0, ',', '.') }}</p>
+                </div>
+            </div>
+
             <div class="bg-gray-700 p-4 rounded-lg border border-gray-600 mb-6">
                 <div class="flex justify-between items-center mb-4">
                     <h3 class="text-lg font-medium text-white">Deskripsi Kerusakan</h3>
@@ -273,7 +294,7 @@
                                                 {{ number_format($item->unit_price * $item->quantity * ($item->diskon_value / 100), 0, ',', '.') }}
                                             </td>
                                             <td class="px-4 py-3 text-right">Rp
-                                                {{ number_format($item->price_after_diskon, 2, ',', '.') }}</td>
+                                                {{ number_format($item->price_after_diskon, 0, ',', '.') }}</td>
                                         </tr>
                                         @php
                                             $index++;
@@ -293,7 +314,7 @@
                                             <td class="px-4 py-3">{{ $item->product->name }}</td>
                                             <td class="px-4 py-3">Jasa</td>
 
-                                            <td class="px-4 py-3 text-right">{{ $item->quantity }}
+                                            <td class="px-4 py-3 text-right">{{ rtrim(rtrim(number_format((float) $item->quantity, 2, '.', ''), '0'), '.') ?: '0' }}
                                             </td>
                                             <td class="px-4 py-3 text-right"></td>
                                             <td class="px-4 py-3 text-right">Rp
@@ -308,7 +329,7 @@
                                                 </td>
                                             @endif
                                             <td class="px-4 py-3 text-right">Rp
-                                                {{ number_format($item->price_after_diskon, 2, ',', '.') }}</td>
+                                                {{ number_format($item->price_after_diskon, 0, ',', '.') }}</td>
                                         </tr>
                                         @php
                                             $index++;
@@ -348,7 +369,6 @@
                                     <th class="px-4 py-3 text-right">Markup</th>
                                     <th class="px-4 py-3 text-right">Harga Jual</th>
                                     <th class="px-4 py-3 text-right">Profit</th>
-                                    <th class="px-4 py-3">Status</th>
                                     <th class="px-4 py-3">Tagihan</th>
                                     @if ($isEditable)
                                         <th class="px-4 py-3 text-right">Aksi</th>
@@ -366,14 +386,13 @@
                                                 <div class="text-xs text-gray-400">{{ $sublet->description }}</div>
                                             @endif
                                         </td>
-                                        <td class="px-4 py-3 text-right">{{ $sublet->quantity }}</td>
+                                        <td class="px-4 py-3 text-right">{{ rtrim(rtrim(number_format((float) $sublet->quantity, 2, '.', ''), '0'), '.') ?: '0' }}</td>
                                         <td class="px-4 py-3 text-right">Rp {{ number_format($sublet->vendor_total, 0, ',', '.') }}</td>
                                         <td class="px-4 py-3 text-right">
                                             {{ $sublet->markup_type === 'percentage' ? rtrim(rtrim($sublet->markup_value, '0'), '.') . '%' : 'Rp ' . number_format($sublet->markup_value, 0, ',', '.') }}
                                         </td>
                                         <td class="px-4 py-3 text-right font-medium text-white">Rp {{ number_format($sublet->selling_price, 0, ',', '.') }}</td>
                                         <td class="px-4 py-3 text-right text-green-400">Rp {{ number_format($sublet->profit, 0, ',', '.') }}</td>
-                                        <td class="px-4 py-3">{{ ucfirst(str_replace('_', ' ', $sublet->status)) }}</td>
                                         <td class="px-4 py-3">
                                             @if ($isBilled)
                                                 <a href="{{ route('bills.show', $sublet->activeBillItem->bill_id) }}"
@@ -420,13 +439,13 @@
                             <span id="subtotal" class="text-gray-300">({{ $jobOrder->diskon_value }}%)</span>
                         @else
                             <span id="subtotal" class="text-gray-300">Rp
-                                {{ number_format($jobOrder->diskon_value, 2, ',', '.') }}</span>
+                                {{ number_format($jobOrder->diskon_value, 0, ',', '.') }}</span>
                         @endif
                     </div>
                     <div class="flex justify-between text-lg font-medium">
                         <span class="text-gray-300">Total:</span>
                         <span id="total" class="text-blue-400">Rp
-                            {{ number_format($jobOrder->total, 2, ',', '.') }}</span>
+                            {{ number_format($jobOrder->total, 0, ',', '.') }}</span>
                     </div>
                 </div>
             </div>

@@ -122,7 +122,7 @@
                     <div class="relative w-full">
                         <input type="hidden" name="customer_vehicle_id" />
                         <input type="text" id="customer_vehicle_name" name="customer_vehicle_name"
-                            class="bg-gray-700 border border-gray-600 placeholder-gray-300 text-white text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"
+                            class="bg-gray-700 border border-gray-600 placeholder-gray-400 text-white text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"
                             placeholder="Cari Pelanggan....." readonly>
                         <button type="button" id="modal-select-customer"
                             class="absolute top-0 end-0 p-2.5 h-full text-sm font-medium text-white bg-gray-500 rounded-e-lg border border-gray-500 hover:bg-gray-500 focus:ring-4 focus:outline-none focus:ring-blue-300 "><svg
@@ -905,7 +905,7 @@
                         </td>
                         
                         <td class="p-2" width="100px">
-                            <input type="number" name="items[${itemCounter}][quantity]" min="1" value="${data.quantity}"
+                            <input type="number" name="items[${itemCounter}][quantity]" min="1" value="${parseFloat(data.quantity) || 1}"
                                 class="quantity bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2 w-full">
                         </td>
                         <td class="p-2 text-right">
@@ -916,7 +916,7 @@
                         </td>
                         <td class="p-2 text-right">
                             <input type="number" name="items[${itemCounter}][diskon_value]" min="0" max="100" step="0.01"
-                                value="${data.discount}"
+                                value="${parseFloat(data.discount) || 0}"
                                 class="diskon-value w-full bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2"
                                 placeholder="%">
                         </td>
@@ -943,7 +943,7 @@
                             <span class="kategori text-gray-300">${data.tipe}</span>
                         </td>
                         <td class="p-2" width="100px">
-                            <input type="number" name="items[${itemCounter}][quantity]" min="0.01" step="0.01" value="${data.quantity}"
+                            <input type="number" name="items[${itemCounter}][quantity]" min="0.01" step="0.01" value="${parseFloat(data.quantity) || 1}"
                                 class="quantity bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2 w-full">
                         </td>
                         
@@ -952,7 +952,7 @@
                         </td>
                         <td class="p-2 text-right">
                             <input type="number" name="items[${itemCounter}][diskon_value]" min="0" max="100" step="0.01"
-                                value="${data.discount}"
+                                value="${parseFloat(data.discount) || 0}"
                                 class="diskon-value w-full bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2"
                                 placeholder="%">
                         </td>
@@ -1178,7 +1178,7 @@
                         <span class="px-2 py-0.5 text-xs rounded bg-purple-600/30 text-purple-300 border border-purple-500/40">sublet</span>
                     </td>
                     <td class="p-2" width="100px">
-                        <input type="number" name="sublets[${subletCounter}][quantity]" value="${escapeHtmlAttr(frtVal)}" min="0.1" step="0.01" required
+                        <input type="number" name="sublets[${subletCounter}][quantity]" value="${parseFloat(frtVal) || 1}" min="0.1" step="0.01" required
                             class="sublet-frt bg-gray-700 border border-gray-600 text-white rounded-md py-1 px-2 w-full">
                     </td>
                     <td class="p-2 text-right">
@@ -1323,6 +1323,7 @@
 
 
             var table = $('#product-table-list').DataTable({
+                order: [],
                 processing: true,
                 serverSide: true,
                 autoWidth: false,
@@ -1430,6 +1431,7 @@
             });
 
             var tableCustomer = $('#customer-table-list').DataTable({
+                order: [],
                 processing: true,
                 serverSide: true,
                 autoWidth: false,

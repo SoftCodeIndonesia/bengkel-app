@@ -74,6 +74,7 @@
         $(document).ready(function() {
             console.log('ok');
             $('#datatables-index').DataTable({
+                order: [],
                 processing: true,
                 serverSide: true,
                 ajax: "{{ route('estimation.index') }}",

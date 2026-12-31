@@ -31,6 +31,8 @@ class VehicleController extends Controller
                 });
             }
 
+            $data->orderByDesc('id');
+
             return DataTables::of($data)
                 ->addIndexColumn()
                 ->addColumn('customer', function ($row) {

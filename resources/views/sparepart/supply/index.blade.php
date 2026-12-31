@@ -67,6 +67,7 @@
         $(document).ready(function() {
             $('#datatables-index').DataTable({
 
+                order: [],
                 processing: true,
                 serverSide: true,
                 ajax: {

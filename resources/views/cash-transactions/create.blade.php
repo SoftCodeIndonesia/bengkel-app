@@ -129,9 +129,10 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <label for="amount" class="block text-sm font-medium text-gray-300 mb-2">Nominal (Rp)</label>
-                        <input type="number" step="0.01" min="0.01" name="amount" id="amount"
-                            value="{{ old('amount') }}" required
-                            class="w-full bg-gray-700 border border-gray-600 rounded-md text-white text-right font-semibold px-3 py-2">
+                        <input type="text" inputmode="numeric" name="amount" id="amount"
+                            value="{{ old('amount') }}" placeholder="Rp 0" required
+                            class="rupiah-input w-full bg-gray-700 border border-gray-600 rounded-md text-white text-right font-semibold px-3 py-2">
+                        <p id="amount-allocation-hint" class="hidden mt-1.5 text-xs"></p>
                     </div>
                     <div>
                         <label for="attachment" class="block text-sm font-medium text-gray-300 mb-2">Bukti Transfer / Nota (Opsional)</label>
@@ -176,8 +177,58 @@
             const categorySelect = document.getElementById('expense_category_id');
             const amountInput = document.getElementById('amount');
 
-            const fmtRp = (v) => 'Rp ' + new Intl.NumberFormat('id-ID').format(v || 0);
+            const amountHint = document.getElementById('amount-allocation-hint');
+
+            const fmtRp = (v) => 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.round(Number(v) || 0));
+            const parseAmount = (v) => window.parseRupiah ? window.parseRupiah(v) : (parseFloat(String(v || '').replace(/[^\d.-]/g, '')) || 0);
+            const setAmountValue = (v) => {
+                amountInput.value = v !== '' && v !== null && v !== undefined ? Math.round(Number(v) || 0) : '';
+                if (window.formatRupiahInput) window.formatRupiahInput(amountInput);
+                updateAllocationHint();
+            };
             const selectedOutMode = () => document.querySelector('.out-mode-radio:checked')?.value || 'bill';
+
+            const updateAllocationHint = () => {
+                if (!amountHint) return;
+                const val = parseAmount(amountInput.value);
+                const isIn = typeSelect.value === 'in';
+                const mode = selectedOutMode();
+
+                amountHint.className = 'hidden mt-1.5 text-xs';
+                amountHint.textContent = '';
+
+                if (val <= 0) return;
+
+                let doc = null;
+                let termSel = null;
+                if (isIn) {
+                    doc = invoices.find(x => String(x.id) === String(invoiceSelect.value));
+                    termSel = inTermSelect;
+                } else if (mode === 'bill') {
+                    doc = bills.find(x => String(x.id) === String(billSelect.value));
+                    termSel = outTermSelect;
+                }
+                if (!doc) return;
+
+                const docRem = Number(doc.remaining_amount) || 0;
+                if (val > docRem + 0.01) {
+                    amountHint.textContent = `Nominal melebihi sisa total tagihan (${fmtRp(docRem)}).`;
+                    amountHint.className = 'mt-1.5 text-xs text-red-400';
+                    return;
+                }
+
+                if (doc.payment_type === 'installment' && termSel && !termSel.disabled) {
+                    const opt = termSel.options[termSel.selectedIndex];
+                    const termRem = Number(opt?.dataset.remaining || 0);
+                    if (termRem > 0 && val > termRem + 0.01) {
+                        amountHint.textContent = `Kelebihan ${fmtRp(val - termRem)} akan otomatis dialokasikan ke tahapan berikutnya.`;
+                        amountHint.className = 'mt-1.5 text-xs text-blue-400';
+                    } else if (termRem > 0 && val < termRem - 0.01) {
+                        amountHint.textContent = `Pembayaran sebagian — sisa tahapan setelah ini: ${fmtRp(termRem - val)}.`;
+                        amountHint.className = 'mt-1.5 text-xs text-yellow-400';
+                    }
+                }
+            };
 
             const syncInvoiceTerms = (autofill = true) => {
                 const inv = invoices.find(x => String(x.id) === String(invoiceSelect.value));
@@ -185,6 +236,7 @@
                     inTermBox.classList.add('hidden');
                     inTermSelect.disabled = true;
                     inTermSelect.innerHTML = '';
+                    updateAllocationHint();
                     return;
                 }
                 if (inv.payment_type === 'installment' && inv.terms.length) {
@@ -193,13 +245,14 @@
                     inTermSelect.innerHTML = inv.terms.map(t =>
                         `<option value="${t.id}" data-remaining="${t.remaining_amount}">${t.sequence}. ${t.name} — Sisa ${fmtRp(t.remaining_amount)}</option>`
                     ).join('');
-                    if (autofill) amountInput.value = inv.terms[0].remaining_amount;
+                    if (autofill) setAmountValue(inv.terms[0].remaining_amount);
                 } else {
                     inTermBox.classList.add('hidden');
                     inTermSelect.disabled = true;
                     inTermSelect.innerHTML = '';
-                    if (autofill) amountInput.value = inv.remaining_amount;
+                    if (autofill) setAmountValue(inv.remaining_amount);
                 }
+                updateAllocationHint();
             };
 
             const syncBillTerms = (autofill = true) => {
@@ -208,6 +261,7 @@
                     outTermBox.classList.add('hidden');
                     outTermSelect.disabled = true;
                     outTermSelect.innerHTML = '';
+                    updateAllocationHint();
                     return;
                 }
                 if (bill.payment_type === 'installment' && bill.terms.length) {
@@ -216,13 +270,14 @@
                     outTermSelect.innerHTML = bill.terms.map(t =>
                         `<option value="${t.id}" data-remaining="${t.remaining_amount}">${t.sequence}. ${t.name} — Sisa ${fmtRp(t.remaining_amount)}</option>`
                     ).join('');
-                    if (autofill) amountInput.value = bill.terms[0].remaining_amount;
+                    if (autofill) setAmountValue(bill.terms[0].remaining_amount);
                 } else {
                     outTermBox.classList.add('hidden');
                     outTermSelect.disabled = true;
                     outTermSelect.innerHTML = '';
-                    if (autofill) amountInput.value = bill.remaining_amount;
+                    if (autofill) setAmountValue(bill.remaining_amount);
                 }
+                updateAllocationHint();
             };
 
             const syncMode = (autofill = false) => {
@@ -265,14 +320,17 @@
             billSelect.addEventListener('change', () => syncBillTerms(true));
             inTermSelect.addEventListener('change', () => {
                 const opt = inTermSelect.options[inTermSelect.selectedIndex];
-                if (opt?.dataset.remaining) amountInput.value = opt.dataset.remaining;
+                if (opt?.dataset.remaining) setAmountValue(opt.dataset.remaining);
             });
             outTermSelect.addEventListener('change', () => {
                 const opt = outTermSelect.options[outTermSelect.selectedIndex];
-                if (opt?.dataset.remaining) amountInput.value = opt.dataset.remaining;
+                if (opt?.dataset.remaining) setAmountValue(opt.dataset.remaining);
             });
+            amountInput.addEventListener('input', updateAllocationHint);
 
             syncMode(!amountInput.value);
+            if (window.formatRupiahInput) window.formatRupiahInput(amountInput);
+            updateAllocationHint();
         })();
     </script>
 @endpush
