@@ -95,6 +95,7 @@ Route::middleware('auth')->group(function () {
 
     // Vehicles and Master Data
     Route::middleware('permission:manage master data')->group(function () {
+        Route::get('vehicles/search', [VehicleController::class, 'search'])->name('vehicles.search');
         Route::resource('vehicles', VehicleController::class);
         Route::resource('services', ServiceController::class);
 

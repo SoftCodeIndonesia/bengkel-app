@@ -443,4 +443,90 @@ class InvoicePaymentTypesTest extends TestCase
         $this->assertNotFalse($posSubtotal);
         $this->assertTrue($posItems < $posPembayaran && $posPembayaran < $posRiwayat && $posRiwayat < $posSubtotal);
     }
+
+    public function test_invoices_index_renders_action_dropdown_by_status(): void
+    {
+        $unpaid = Invoice::create([
+            'tipe' => 'sales',
+            'reference_id' => 1,
+            'customer_id' => $this->customer->id,
+            'customer_name' => $this->customer->name,
+            'customer_address' => 'Jakarta',
+            'status' => 'unpaid',
+            'subtotal' => 100000,
+            'total' => 100000,
+            'date' => '2026-12-28',
+            'payment_type' => 'cash',
+            'paid_amount' => 0,
+        ]);
+        $partial = Invoice::create([
+            'tipe' => 'sales',
+            'reference_id' => 1,
+            'customer_id' => $this->customer->id,
+            'customer_name' => $this->customer->name,
+            'customer_address' => 'Jakarta',
+            'status' => 'unpaid',
+            'subtotal' => 200000,
+            'total' => 200000,
+            'date' => '2026-12-29',
+            'payment_type' => 'tempo',
+            'due_date' => '2027-01-10',
+            'paid_amount' => 0,
+        ]);
+        app(CashTransactionService::class)->recordCashIn([
+            'reference_id' => $partial->id,
+            'transaction_date' => '2026-12-29',
+            'payment_method' => 'cash',
+            'amount' => 50000,
+        ]);
+        $paid = Invoice::create([
+            'tipe' => 'sales',
+            'reference_id' => 1,
+            'customer_id' => $this->customer->id,
+            'customer_name' => $this->customer->name,
+            'customer_address' => 'Jakarta',
+            'status' => 'unpaid',
+            'subtotal' => 150000,
+            'total' => 150000,
+            'date' => '2026-12-30',
+            'payment_type' => 'cash',
+            'paid_amount' => 0,
+        ]);
+        app(CashTransactionService::class)->recordCashIn([
+            'reference_id' => $paid->id,
+            'transaction_date' => '2026-12-30',
+            'payment_method' => 'cash',
+            'amount' => 150000,
+        ]);
+
+        $response = $this->getJson(route('invoices.index'), ['X-Requested-With' => 'XMLHttpRequest'])->assertOk();
+        $rows = collect($response->json('data'))->keyBy('id');
+
+        $unpaidAction = $rows[$unpaid->id]['action'];
+        $this->assertStringContainsString('action-dropdown-toggle', $unpaidAction);
+        $this->assertStringContainsString('action-dropdown-menu', $unpaidAction);
+        $this->assertStringContainsString('Detail', $unpaidAction);
+        $this->assertStringContainsString('Catat Cash IN', $unpaidAction);
+        $this->assertStringContainsString(route('invoices.edit', $unpaid->id), $unpaidAction);
+        $this->assertStringContainsString('Cetak', $unpaidAction);
+        $this->assertStringContainsString('name="_method" value="DELETE"', $unpaidAction);
+
+        $partialAction = $rows[$partial->id]['action'];
+        $this->assertStringContainsString('action-dropdown-toggle', $partialAction);
+        $this->assertStringContainsString('action-dropdown-menu', $partialAction);
+        $this->assertStringContainsString('Detail', $partialAction);
+        $this->assertStringContainsString('Catat Cash IN', $partialAction);
+        $this->assertStringContainsString('Cetak', $partialAction);
+        $this->assertStringNotContainsString(route('invoices.edit', $partial->id), $partialAction);
+        $this->assertStringNotContainsString('name="_method" value="DELETE"', $partialAction);
+
+        $paidAction = $rows[$paid->id]['action'];
+        $this->assertStringContainsString('action-dropdown-toggle', $paidAction);
+        $this->assertStringContainsString('action-dropdown-menu', $paidAction);
+        $this->assertStringContainsString('Detail', $paidAction);
+        $this->assertStringContainsString('Cetak', $paidAction);
+        $this->assertStringNotContainsString('Catat Cash IN', $paidAction);
+        $this->assertStringNotContainsString(route('invoices.edit', $paid->id), $paidAction);
+        $this->assertStringNotContainsString('name="_method" value="DELETE"', $paidAction);
+    }
 }

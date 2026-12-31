@@ -9,9 +9,11 @@ use App\Models\Customer;
 use App\Models\CustomerVehicle;
 use App\Models\Invoice;
 use App\Models\JobOrder;
+use App\Models\JobOrderSublet;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\Purchase;
+use App\Models\Supplier;
 use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Database\Schema\Blueprint;
@@ -666,5 +668,140 @@ class WorkshopBugFixesTest extends TestCase
         $expenseData = $response->viewData('expenseData');
         $this->assertNotEmpty($expenseData);
         $this->assertEquals(150000, end($expenseData));
+    }
+
+    public function test_job_order_show_sublet_table_uses_vendor_label_and_hides_markup_column(): void
+    {
+        $vendor = Supplier::create([
+            'name' => 'Vendor Bubut Jaya',
+            'phone' => '08111111111',
+            'address' => 'Bandung',
+            'type' => 'sublet',
+        ]);
+
+        $jobOrder = $this->makeJobOrder('progress');
+        JobOrderSublet::create([
+            'job_order_id' => $jobOrder->id,
+            'supplier_id' => $vendor->id,
+            'service_name' => 'Bubut Disc Brake',
+            'quantity' => 1,
+            'vendor_cost' => 100000,
+            'vendor_total' => 100000,
+            'markup_type' => 'nominal',
+            'markup_value' => 50000,
+            'selling_price' => 150000,
+            'profit' => 50000,
+            'status' => 'pending',
+        ]);
+
+        $response = $this->get(route('job-orders.show', $jobOrder->id));
+        $response->assertOk();
+        $html = $response->getContent();
+
+        $this->assertStringContainsString('>Vendor<', $html);
+        $this->assertStringNotContainsString('Modal Vendor', $html);
+        $this->assertStringNotContainsString('>Markup<', $html);
+        $this->assertStringContainsString('Rp 100.000', $html);
+        $this->assertStringContainsString('Rp 150.000', $html);
+        $this->assertStringContainsString('Rp 50.000', $html);
+    }
+
+    public function test_job_orders_index_splits_active_and_history_tabs_correctly(): void
+    {
+        $woDraft = $this->makeJobOrder('draft');
+        $this->travel(1)->seconds();
+        $woProgress = $this->makeJobOrder('progress');
+        $this->travel(1)->seconds();
+        $woCompletedNoInvoice = $this->makeJobOrder('completed');
+        $this->travel(1)->seconds();
+        $woCompletedDeletedInvoice = $this->makeJobOrder('completed');
+        $deletedInvoice = $this->makeInvoice('services', $woCompletedDeletedInvoice->id, 'unpaid');
+        $deletedInvoice->delete();
+
+        $this->travel(1)->seconds();
+        $woHistoryUnpaid = $this->makeJobOrder('completed');
+        $this->makeInvoice('services', $woHistoryUnpaid->id, 'unpaid');
+
+        $this->travel(1)->seconds();
+        $woHistoryPartial = $this->makeJobOrder('completed');
+        $this->makeInvoice('services', $woHistoryPartial->id, 'partial');
+
+        $this->travel(1)->seconds();
+        $woHistoryPaid = $this->makeJobOrder('completed');
+        $this->makeInvoice('services', $woHistoryPaid->id, 'paid');
+
+        // Default page render includes initial tab badges
+        $this->get(route('job-orders.index'))
+            ->assertOk()
+            ->assertSee('WO Aktif')
+            ->assertSee('History')
+            ->assertViewHas('activeCount', 4)
+            ->assertViewHas('historyCount', 3);
+
+        // Active tab (explicit and default)
+        $activeResponse = $this->getJson(route('job-orders.index', [
+            'start_date' => '2026-10-01',
+            'end_date' => '2026-10-31',
+            'tab' => 'active',
+            'draw' => 1,
+            'start' => 0,
+            'length' => 25,
+        ]), ['X-Requested-With' => 'XMLHttpRequest'])->assertOk();
+
+        $activeIds = collect($activeResponse->json('data'))->pluck('id')->sort()->values()->all();
+        $expectedActiveIds = collect([
+            $woDraft->id,
+            $woProgress->id,
+            $woCompletedNoInvoice->id,
+            $woCompletedDeletedInvoice->id,
+        ])->sort()->values()->all();
+
+        $this->assertSame($expectedActiveIds, $activeIds);
+        $this->assertSame(4, $activeResponse->json('active_count'));
+        $this->assertSame(3, $activeResponse->json('history_count'));
+
+        // Default (no tab param) matches active tab
+        $defaultResponse = $this->getJson(route('job-orders.index', [
+            'start_date' => '2026-10-01',
+            'end_date' => '2026-10-31',
+            'draw' => 1,
+            'start' => 0,
+            'length' => 25,
+        ]), ['X-Requested-With' => 'XMLHttpRequest'])->assertOk();
+        $defaultIds = collect($defaultResponse->json('data'))->pluck('id')->sort()->values()->all();
+        $this->assertSame($expectedActiveIds, $defaultIds);
+
+        // History tab contains completed WOs with active invoice (unpaid, partial, paid)
+        $historyResponse = $this->getJson(route('job-orders.index', [
+            'start_date' => '2026-10-01',
+            'end_date' => '2026-10-31',
+            'tab' => 'history',
+            'draw' => 1,
+            'start' => 0,
+            'length' => 25,
+        ]), ['X-Requested-With' => 'XMLHttpRequest'])->assertOk();
+
+        $historyIds = collect($historyResponse->json('data'))->pluck('id')->sort()->values()->all();
+        $expectedHistoryIds = collect([
+            $woHistoryUnpaid->id,
+            $woHistoryPartial->id,
+            $woHistoryPaid->id,
+        ])->sort()->values()->all();
+
+        $this->assertSame($expectedHistoryIds, $historyIds);
+        $this->assertSame(4, $historyResponse->json('active_count'));
+        $this->assertSame(3, $historyResponse->json('history_count'));
+
+        $activeRows = collect($activeResponse->json('data'))->keyBy('id');
+        $this->assertStringContainsString('Belum Invoice', $activeRows[$woCompletedNoInvoice->id]['invoice_status_badge']);
+        $this->assertStringNotContainsString('Invoice:', $activeRows[$woCompletedNoInvoice->id]['status_badge']);
+
+        $historyRows = collect($historyResponse->json('data'))->keyBy('id');
+        $this->assertStringContainsString('Unpaid', $historyRows[$woHistoryUnpaid->id]['invoice_status_badge']);
+        $this->assertStringContainsString('Partial', $historyRows[$woHistoryPartial->id]['invoice_status_badge']);
+        $this->assertStringContainsString('Paid', $historyRows[$woHistoryPaid->id]['invoice_status_badge']);
+        $this->assertStringNotContainsString('Invoice:', $historyRows[$woHistoryUnpaid->id]['status_badge']);
+        $this->assertStringNotContainsString('Invoice:', $historyRows[$woHistoryPartial->id]['status_badge']);
+        $this->assertStringNotContainsString('Invoice:', $historyRows[$woHistoryPaid->id]['status_badge']);
     }
 }

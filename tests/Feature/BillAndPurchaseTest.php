@@ -500,6 +500,17 @@ class BillAndPurchaseTest extends TestCase
         $this->delete(route('bills.destroy', $bill->id))
             ->assertSessionHas('error');
         $this->assertNotNull(Bill::find($bill->id));
+
+        // Verify bills.index AJAX renders action dropdown with Detail & Catat Cash OUT and hides Edit/DELETE for partial bill
+        $ajaxResponse = $this->getJson(route('bills.index'), ['X-Requested-With' => 'XMLHttpRequest'])->assertOk();
+        $rows = collect($ajaxResponse->json('data'))->keyBy('id');
+        $actionHtml = $rows[$bill->id]['action'];
+        $this->assertStringContainsString('action-dropdown-toggle', $actionHtml);
+        $this->assertStringContainsString('action-dropdown-menu', $actionHtml);
+        $this->assertStringContainsString('Detail', $actionHtml);
+        $this->assertStringContainsString('Catat Cash OUT', $actionHtml);
+        $this->assertStringNotContainsString(route('bills.edit', $bill->id), $actionHtml);
+        $this->assertStringNotContainsString('name="_method" value="DELETE"', $actionHtml);
     }
 
     public function test_purchase_store_rejects_legacy_paid_status_and_accepts_operational_status(): void

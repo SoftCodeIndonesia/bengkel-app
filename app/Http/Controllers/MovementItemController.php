@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\MovementItem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Support\ActionDropdown;
 use Yajra\DataTables\Facades\DataTables;
 
 class MovementItemController extends Controller
@@ -78,21 +79,27 @@ class MovementItemController extends Controller
                 ->addColumn('grand_total', fn($item) => 'Rp ' . number_format($item->grand_total, 0, ',', '.'))
                 ->addColumn('created_at', fn($item) => $item->created_at->format('d-m-Y H:i'))
                 ->addColumn('action', function ($row) {
-                    $btn = '<div class="flex justify-end gap-2">';
-                    $btn .= '<a href="' . route('movement-items.show', $row->id) . '" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg">';
-                    $btn .= '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>';
-                    $btn .= '</a>';
+                    $items = [
+                        [
+                            'type' => 'link',
+                            'label' => 'Detail',
+                            'href' => route('movement-items.show', $row->id),
+                            'color' => 'blue',
+                            'icon' => 'eye',
+                        ],
+                    ];
 
                     if ($row->status != 'done') {
-
-                        $btn .= '<a href="' . route('movement-items.edit', $row->id) . '" class="p-2 text-green-600 hover:bg-green-50 rounded-lg">';
-                        $btn .= '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>';
-                        $btn .= '</a>';
+                        $items[] = [
+                            'type' => 'link',
+                            'label' => 'Edit',
+                            'href' => route('movement-items.edit', $row->id),
+                            'color' => 'yellow',
+                            'icon' => 'edit',
+                        ];
                     }
 
-
-                    $btn .= '</div>';
-                    return $btn;
+                    return ActionDropdown::render($items);
                 })
                 ->rawColumns(['reference_info', 'status_badge', 'action'])
 

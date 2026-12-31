@@ -365,8 +365,7 @@
                                     <th class="px-4 py-3">Vendor</th>
                                     <th class="px-4 py-3">Jasa Sublet</th>
                                     <th class="px-4 py-3 text-right">Qty</th>
-                                    <th class="px-4 py-3 text-right">Modal Vendor</th>
-                                    <th class="px-4 py-3 text-right">Markup</th>
+                                    <th class="px-4 py-3 text-right">Vendor</th>
                                     <th class="px-4 py-3 text-right">Harga Jual</th>
                                     <th class="px-4 py-3 text-right">Profit</th>
                                     <th class="px-4 py-3">Tagihan</th>
@@ -388,9 +387,6 @@
                                         </td>
                                         <td class="px-4 py-3 text-right">{{ rtrim(rtrim(number_format((float) $sublet->quantity, 2, '.', ''), '0'), '.') ?: '0' }}</td>
                                         <td class="px-4 py-3 text-right">Rp {{ number_format($sublet->vendor_total, 0, ',', '.') }}</td>
-                                        <td class="px-4 py-3 text-right">
-                                            {{ $sublet->markup_type === 'percentage' ? rtrim(rtrim($sublet->markup_value, '0'), '.') . '%' : 'Rp ' . number_format($sublet->markup_value, 0, ',', '.') }}
-                                        </td>
                                         <td class="px-4 py-3 text-right font-medium text-white">Rp {{ number_format($sublet->selling_price, 0, ',', '.') }}</td>
                                         <td class="px-4 py-3 text-right text-green-400">Rp {{ number_format($sublet->profit, 0, ',', '.') }}</td>
                                         <td class="px-4 py-3">

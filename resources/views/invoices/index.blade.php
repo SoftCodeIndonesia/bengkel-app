@@ -99,18 +99,18 @@
                         id="datatables-index">
                         <thead class="uppercase bg-gray-700 text-gray-400">
                             <tr>
-                                <th class="p-3 text-sm font-semibold">No</th>
-                                <th class="p-3 text-sm font-semibold">No. Invoice</th>
-                                <th class="p-3 text-sm font-semibold">Tanggal</th>
-                                <th class="p-3 text-sm font-semibold">Tipe</th>
-                                <th class="p-3 text-sm font-semibold">Pelanggan</th>
-                                <th class="p-3 text-sm font-semibold">Tipe Bayar</th>
-                                <th class="p-3 text-sm font-semibold">Total</th>
-                                <th class="p-3 text-sm font-semibold">Terbayar</th>
-                                <th class="p-3 text-sm font-semibold">Sisa</th>
-                                <th class="p-3 text-sm font-semibold">Jatuh Tempo</th>
-                                <th class="p-3 text-sm font-semibold">Status</th>
-                                <th class="p-3 text-sm font-semibold text-right">Aksi</th>
+                                <th class="px-2 py-2.5 text-xs font-semibold">No</th>
+                                <th class="px-2 py-2.5 text-xs font-semibold">No. Invoice</th>
+                                <th class="px-2 py-2.5 text-xs font-semibold">Tanggal</th>
+                                <th class="px-2 py-2.5 text-xs font-semibold">Tipe</th>
+                                <th class="px-2 py-2.5 text-xs font-semibold">Pelanggan</th>
+                                <th class="px-2 py-2.5 text-xs font-semibold">Tipe Bayar</th>
+                                <th class="px-2 py-2.5 text-xs font-semibold">Total</th>
+                                <th class="px-2 py-2.5 text-xs font-semibold">Terbayar</th>
+                                <th class="px-2 py-2.5 text-xs font-semibold">Sisa</th>
+                                <th class="px-2 py-2.5 text-xs font-semibold">Jatuh Tempo</th>
+                                <th class="px-2 py-2.5 text-xs font-semibold">Status</th>
+                                <th class="px-2 py-2.5 text-xs font-semibold text-right">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200">

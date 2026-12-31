@@ -2,11 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Appointment;
+use App\Models\FollowUp;
+use App\Models\Invoice;
+use App\Models\JobOrder;
 use App\Models\Vehicle;
 use App\Models\Customer;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use App\Models\CustomerVehicle;
 use App\Http\Controllers\Controller;
+use App\Support\ActionDropdown;
 use Yajra\DataTables\Facades\DataTables;
 
 class VehicleController extends Controller
@@ -51,22 +58,34 @@ class VehicleController extends Controller
                     return $row->vehicle->no_pol;
                 })
                 ->addColumn('action', function ($row) {
-                    $btn = '<div class="flex justify-end gap-2">';
-                    $btn .= '<a href="' . route('vehicles.show', $row->vehicle_id) . '" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg">';
-                    $btn .= '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>';
-                    $btn .= '</a>';
-                    $btn .= '<a href="' . route('vehicles.edit', $row->vehicle_id) . '" class="p-2 text-green-600 hover:bg-green-50 rounded-lg">';
-                    $btn .= '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>';
-                    $btn .= '</a>';
-
-
-                    $btn .= '<button type="button" data-id="' . $row->id . '" data-name="' . $row->customer->name . '" data-vehicle="' . $row->vehicle->merk . ' ' . $row->vehicle->tipe . '" class="delete-vehicle p-2 text-red-600 hover:bg-red-50 rounded-lg">';
-                    $btn .= '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>';
-                    $btn .= '</button>';
-
-                    $btn .= '</div>';
-
-                    return $btn;
+                    return ActionDropdown::render([
+                        [
+                            'type' => 'link',
+                            'label' => 'Detail',
+                            'href' => route('vehicles.show', $row->vehicle_id),
+                            'color' => 'blue',
+                            'icon' => 'eye',
+                        ],
+                        [
+                            'type' => 'link',
+                            'label' => 'Edit',
+                            'href' => route('vehicles.edit', $row->vehicle_id),
+                            'color' => 'yellow',
+                            'icon' => 'edit',
+                        ],
+                        [
+                            'type' => 'button',
+                            'label' => 'Hapus',
+                            'class' => 'delete-vehicle',
+                            'color' => 'red',
+                            'icon' => 'trash',
+                            'attrs' => [
+                                'data-id' => $row->id,
+                                'data-name' => $row->customer->name ?? '',
+                                'data-vehicle' => trim(($row->vehicle->merk ?? '') . ' ' . ($row->vehicle->tipe ?? '')),
+                            ],
+                        ],
+                    ]);
                 })
                 ->rawColumns(['action'])
                 ->make(true);
@@ -107,14 +126,202 @@ class VehicleController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * Quick search vehicles by plate number, brand/model, or owner name.
+     */
+    public function search(Request $request)
+    {
+        $q = trim((string) $request->query('q', ''));
+        if ($q === '') {
+            return response()->json([]);
+        }
+
+        $vehicles = Vehicle::with(['customers' => function ($query) {
+            $query->orderByDesc('customer_vehicle.created_at');
+        }])
+            ->where(function ($query) use ($q) {
+                $query->where('no_pol', 'like', "%{$q}%")
+                    ->orWhere('merk', 'like', "%{$q}%")
+                    ->orWhere('tipe', 'like', "%{$q}%")
+                    ->orWhereHas('customers', function ($customerQuery) use ($q) {
+                        $customerQuery->where('name', 'like', "%{$q}%");
+                    });
+            })
+            ->orderBy('no_pol')
+            ->limit(15)
+            ->get();
+
+        return response()->json($vehicles->map(function (Vehicle $v) {
+            return [
+                'id' => $v->id,
+                'no_pol' => $v->no_pol,
+                'merk' => $v->merk,
+                'tipe' => $v->tipe,
+                'customer_name' => $v->customers->first()?->name ?? '-',
+                'url' => route('vehicles.show', $v->id),
+            ];
+        })->values());
+    }
+
+    /**
+     * Display the specified resource as a comprehensive Vehicle Dashboard.
      */
     public function show(Vehicle $vehicle)
     {
-        $vehicle->load('customers');
-        $customer = $vehicle->customers->first();
+        $ownershipHistory = CustomerVehicle::withTrashed()
+            ->with('customer')
+            ->where('vehicle_id', $vehicle->id)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get();
 
-        return view('vehicles.show', compact('vehicle', 'customer'));
+        $customer = $ownershipHistory->firstWhere('deleted_at', null)?->customer
+            ?? $ownershipHistory->first()?->customer;
+
+        $customerVehicleIds = $ownershipHistory->pluck('id')->all();
+
+        $workOrders = empty($customerVehicleIds)
+            ? collect()
+            : JobOrder::with([
+                'customerVehicle.customer',
+                'orderItems.product',
+                'sublets.supplier',
+                'breakdowns',
+                'invoice.cashTransactions.paymentTerm',
+            ])
+                ->whereIn('customer_vehicle_id', $customerVehicleIds)
+                ->where('status', '!=', 'estimation')
+                ->orderByDesc('service_at')
+                ->orderByDesc('id')
+                ->get();
+
+        $estimations = empty($customerVehicleIds)
+            ? collect()
+            : JobOrder::with(['customerVehicle.customer', 'orderItems.product', 'sublets'])
+                ->whereIn('customer_vehicle_id', $customerVehicleIds)
+                ->where('status', 'estimation')
+                ->orderByDesc('service_at')
+                ->orderByDesc('id')
+                ->get();
+
+        $workOrderIds = $workOrders->pluck('id')->all();
+
+        $invoices = empty($workOrderIds)
+            ? collect()
+            : Invoice::with(['cashTransactions.paymentTerm', 'paymentTerms', 'jobOrder'])
+                ->where('tipe', 'services')
+                ->whereIn('reference_id', $workOrderIds)
+                ->orderByDesc('date')
+                ->orderByDesc('id')
+                ->get();
+
+        $appointments = Appointment::with(['customer', 'createdBy'])
+            ->where('vehicle_id', $vehicle->id)
+            ->orderByDesc('date')
+            ->orderByDesc('id')
+            ->get();
+
+        $followUps = empty($customerVehicleIds)
+            ? collect()
+            : FollowUp::with(['customerVehicle.customer', 'jobOrder'])
+                ->whereIn('customer_vehicle_id', $customerVehicleIds)
+                ->orderByDesc('contact_date')
+                ->orderByDesc('created_at')
+                ->get();
+
+        // Flatten Sparepart & Jasa history (non-cancelled WOs only)
+        $partServiceHistory = collect();
+        $totalSparepartCost = 0.0;
+        $totalServiceCost = 0.0;
+
+        foreach ($workOrders->where('status', '!=', 'cancelled') as $wo) {
+            foreach ($wo->orderItems as $item) {
+                $isService = ($item->product?->tipe === 'jasa');
+                $lineTotal = (float) ($item->price_after_diskon ?? $item->total_price ?? 0);
+
+                if ($isService) {
+                    $totalServiceCost += $lineTotal;
+                } else {
+                    $totalSparepartCost += $lineTotal;
+                }
+
+                $partServiceHistory->push([
+                    'date' => $wo->service_at,
+                    'km' => $wo->km,
+                    'category' => $isService ? 'Jasa' : 'Sparepart',
+                    'name' => $item->product?->name ?? 'Item terhapus',
+                    'grade' => $item->product?->grade ?? '-',
+                    'quantity' => $item->quantity,
+                    'total' => $lineTotal,
+                    'wo_id' => $wo->id,
+                    'wo_unique_id' => $wo->unique_id,
+                ]);
+            }
+
+            foreach ($wo->sublets->where('status', '!=', 'cancelled') as $sublet) {
+                $subletTotal = (float) ($sublet->selling_price ?? 0);
+                $totalServiceCost += $subletTotal;
+
+                $partServiceHistory->push([
+                    'date' => $wo->service_at,
+                    'km' => $wo->km,
+                    'category' => 'Jasa',
+                    'name' => $sublet->service_name,
+                    'grade' => '-',
+                    'quantity' => $sublet->quantity,
+                    'total' => $subletTotal,
+                    'wo_id' => $wo->id,
+                    'wo_unique_id' => $wo->unique_id,
+                ]);
+            }
+        }
+
+        $complaintsHistory = $workOrders
+            ->filter(fn ($wo) => $wo->breakdowns->isNotEmpty() || filled($wo->notes))
+            ->values();
+
+        // KPI metrics
+        $kmWorkOrders = $workOrders->filter(fn ($wo) => (float) $wo->km > 0)->values();
+        $latestKmWo = $kmWorkOrders->first();
+        $prevKmWo = $kmWorkOrders->skip(1)->first();
+        $latestKm = $latestKmWo ? (float) $latestKmWo->km : null;
+        $latestKmDate = $latestKmWo?->service_at;
+        $kmDelta = ($latestKmWo && $prevKmWo) ? max(0.0, (float) $latestKmWo->km - (float) $prevKmWo->km) : null;
+
+        $completedVisits = $workOrders->where('status', 'completed')->count();
+        $activeVisits = $workOrders->whereIn('status', ['draft', 'new', 'progress'])->count();
+        $totalSpending = (float) $invoices->sum('total');
+        $outstandingAmount = (float) $invoices->where('status', '!=', 'paid')->sum(fn ($inv) => $inv->remaining_amount);
+        $unpaidInvoiceCount = $invoices->where('status', '!=', 'paid')->count();
+
+        $lastServiceWo = $workOrders->firstWhere('status', 'completed') ?? $workOrders->first();
+        $daysSinceLastService = $lastServiceWo && $lastServiceWo->service_at
+            ? (int) Carbon::parse($lastServiceWo->service_at)->diffInDays(now())
+            : null;
+
+        return view('vehicles.show', compact(
+            'vehicle',
+            'customer',
+            'ownershipHistory',
+            'workOrders',
+            'estimations',
+            'invoices',
+            'appointments',
+            'followUps',
+            'partServiceHistory',
+            'complaintsHistory',
+            'latestKm',
+            'latestKmDate',
+            'kmDelta',
+            'completedVisits',
+            'activeVisits',
+            'totalSpending',
+            'outstandingAmount',
+            'unpaidInvoiceCount',
+            'lastServiceWo',
+            'daysSinceLastService',
+            'totalSparepartCost',
+            'totalServiceCost'
+        ));
     }
 
     /**

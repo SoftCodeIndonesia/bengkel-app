@@ -15,6 +15,7 @@ use App\Models\SupplyItem;
 use Illuminate\Http\Request;
 use App\Models\CustomerVehicle;
 use Illuminate\Support\Facades\DB;
+use App\Support\ActionDropdown;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -28,15 +29,36 @@ class JobOrderController extends Controller
 {
     public function index(Request $request)
     {
+        $baseQuery = fn () => JobOrder::where('status', '!=', 'estimation');
+        $activeCount = $baseQuery()
+            ->where(function ($query) {
+                $query->where('status', '!=', 'completed')
+                    ->orWhereDoesntHave('invoice');
+            })
+            ->count();
+        $historyCount = $baseQuery()
+            ->where('status', 'completed')
+            ->whereHas('invoice')
+            ->count();
 
         if ($request->ajax()) {
             $startDate = $request->input('start_date', Carbon::now()->startOfMonth()->format('Y-m-d'));
             $endDate = $request->input('end_date', Carbon::now()->startOfMonth()->format('Y-m-d'));
             $status = $request->status;
+            $tab = $request->input('tab', 'active') === 'history' ? 'history' : 'active';
 
+            $data = JobOrder::with(['customerVehicle.customer', 'customerVehicle.vehicle', 'invoice'])
+                ->select('*')
+                ->where('status', '!=', 'estimation');
 
-            $data = JobOrder::with(['customerVehicle.customer', 'customerVehicle.vehicle'])
-                ->select('*')->orderBy('created_at', 'desc');
+            if ($tab === 'history') {
+                $data->where('status', 'completed')->whereHas('invoice');
+            } else {
+                $data->where(function ($query) {
+                    $query->where('status', '!=', 'completed')
+                        ->orWhereDoesntHave('invoice');
+                });
+            }
 
             if ($startDate) {
                 $data->when($startDate, function ($query) use ($startDate) {
@@ -48,12 +70,10 @@ class JobOrderController extends Controller
                     $query->whereDate('service_at', '<=', $endDate);
                 });
             }
-            if ($status) {
+            if ($tab !== 'history' && $status) {
                 $data->when($status, function ($query) use ($status) {
                     $query->where('status', $status);
                 });
-            } else {
-                $data->where('status', '!=', 'estimation');
             }
 
             if (!empty($request->order)) {
@@ -90,35 +110,71 @@ class JobOrderController extends Controller
                         'completed' => 'bg-green-100 text-green-800',
                         'cancelled' => 'bg-red-100 text-red-800'
                     ];
-                    return '<span class="px-2 py-1 text-xs font-semibold rounded-full ' . $statusClass[$row->status] . '">' . ucfirst($row->status) . '</span>';
+                    return '<span class="px-2 py-1 text-xs font-semibold rounded-full ' . ($statusClass[$row->status] ?? 'bg-gray-100 text-gray-800') . '">' . ucfirst($row->status) . '</span>';
+                })
+                ->addColumn('invoice_status_badge', function ($row) {
+                    if ($row->invoice) {
+                        $invStatus = $row->invoice->status;
+                        $invClass = match ($invStatus) {
+                            'paid' => 'bg-green-600 text-white',
+                            'partial' => 'bg-blue-600 text-white',
+                            default => 'bg-yellow-500 text-gray-900',
+                        };
+                        return '<span class="px-2 py-1 text-xs font-semibold rounded-full ' . $invClass . '">' . ucfirst($invStatus) . '</span>';
+                    }
+
+                    if ($row->status === 'completed') {
+                        return '<span class="px-2 py-1 text-xs font-semibold rounded-full bg-gray-600 text-gray-200">Belum Invoice</span>';
+                    }
+
+                    return '<span class="text-gray-400">-</span>';
                 })
                 ->addColumn('action', function ($row) {
-                    $btn = '<div class="flex justify-end gap-2">';
-                    $btn .= '<a href="' . route('job-orders.show', $row->id) . '" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg">';
-                    $btn .= '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>';
-                    $btn .= '</a>';
+                    $items = [
+                        [
+                            'type' => 'link',
+                            'label' => 'Detail',
+                            'href' => route('job-orders.show', $row->id),
+                            'color' => 'blue',
+                            'icon' => 'eye',
+                        ],
+                    ];
                     if (!in_array($row->status, ['completed', 'cancelled', 'estimation'], true)) {
-                        $btn .= '<a href="' . route('job-orders.edit', $row->id) . '" class="p-2 text-green-600 hover:bg-green-50 rounded-lg">';
-                        $btn .= '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>';
-                        $btn .= '</a>';
+                        $items[] = [
+                            'type' => 'link',
+                            'label' => 'Edit',
+                            'href' => route('job-orders.edit', $row->id),
+                            'color' => 'yellow',
+                            'icon' => 'edit',
+                        ];
                     }
-
                     if ($row->status != 'completed' && $row->status != 'progress') {
-                        $btn .= '<button type="button" data-id="' . $row->id . '" data-name="' . $row->unique_id . '"class="delete-jo p-2 text-red-600 hover:bg-green-50 rounded-lg">';
-                        $btn .= '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>';
-                        $btn .= '</button>';
+                        $items[] = [
+                            'type' => 'button',
+                            'label' => 'Hapus',
+                            'class' => 'delete-jo',
+                            'color' => 'red',
+                            'icon' => 'trash',
+                            'attrs' => [
+                                'data-id' => $row->id,
+                                'data-name' => $row->unique_id,
+                            ],
+                        ];
                     }
 
-                    $btn .= '</div>';
-                    return $btn;
+                    return ActionDropdown::render($items);
                 })
+                ->with([
+                    'active_count' => $activeCount,
+                    'history_count' => $historyCount,
+                ])
                 ->orderColumn('service_at', 'service_at $1')
                 ->orderColumn('formatted_total', 'total $1')
-                ->rawColumns(['status_badge', 'action'])
+                ->rawColumns(['status_badge', 'invoice_status_badge', 'action'])
                 ->make(true);
         }
 
-        return view('job-orders.index');
+        return view('job-orders.index', compact('activeCount', 'historyCount'));
     }
 
     public function create()

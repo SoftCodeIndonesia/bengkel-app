@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\ExpenseCategory;
 use Yajra\DataTables\DataTables;
 use App\Http\Controllers\Controller;
+use App\Support\ActionDropdown;
 
 class ExpenseController extends Controller
 {
@@ -57,11 +58,26 @@ class ExpenseController extends Controller
                 return 'Rp ' . number_format($expense->amount, 2);
             })
             ->addColumn('action', function ($expense) {
-                return '
-                <a href="' . route('expenses.edit', $expense->id) . '" 
-                   class="text-blue-400 hover:text-blue-300 mr-2">Edit</a>
-                <button type="button" data-id="' . $expense->id . '" data-name="' . $expense->description . '" class="text-red-400 btn-delete hover:text-red-300">Hapus</button>
-            ';
+                return ActionDropdown::render([
+                    [
+                        'type' => 'link',
+                        'label' => 'Edit',
+                        'href' => route('expenses.edit', $expense->id),
+                        'color' => 'yellow',
+                        'icon' => 'edit',
+                    ],
+                    [
+                        'type' => 'button',
+                        'label' => 'Hapus',
+                        'class' => 'btn-delete',
+                        'color' => 'red',
+                        'icon' => 'trash',
+                        'attrs' => [
+                            'data-id' => $expense->id,
+                            'data-name' => $expense->description,
+                        ],
+                    ],
+                ]);
             })
             ->with([
                 'total_cash' => $totalCash,

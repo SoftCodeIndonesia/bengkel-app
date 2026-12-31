@@ -27,6 +27,56 @@
         .dataTables_info {
             color: #f3f4f6 !important;
         }
+
+        .wo-tabs {
+            display: flex;
+            gap: 0.5rem;
+            border-bottom: 1px solid #4b5563;
+            margin-bottom: 1rem;
+        }
+
+        .wo-tab-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.625rem 1rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #9ca3af;
+            background: transparent;
+            border: 0;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -1px;
+            cursor: pointer;
+            transition: color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .wo-tab-btn:hover {
+            color: #e5e7eb;
+        }
+
+        .wo-tab-btn.is-active {
+            color: #60a5fa;
+            border-bottom-color: #3b82f6;
+        }
+
+        .wo-tab-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 1.5rem;
+            padding: 0.125rem 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border-radius: 9999px;
+            background-color: #374151;
+            color: #d1d5db;
+        }
+
+        .wo-tab-btn.is-active .wo-tab-badge {
+            background-color: #1d4ed8;
+            color: #ffffff;
+        }
     </style>
 @endpush
 @section('content')
@@ -79,6 +129,16 @@
         </div>
 
         <div class="p-4">
+            <div class="wo-tabs" role="tablist" aria-label="Kategori Work Order">
+                <button type="button" role="tab" class="wo-tab-btn is-active" data-tab="active" aria-selected="true">
+                    <span>WO Aktif</span>
+                    <span class="wo-tab-badge" id="active-wo-count">{{ $activeCount ?? 0 }}</span>
+                </button>
+                <button type="button" role="tab" class="wo-tab-btn" data-tab="history" aria-selected="false">
+                    <span>History</span>
+                    <span class="wo-tab-badge" id="history-wo-count">{{ $historyCount ?? 0 }}</span>
+                </button>
+            </div>
             <div class="relative overflow-x-auto">
                 <table class="w-full text-sm text-left rtl:text-right  text-gray-400" id="datatables-index">
                     <thead class="uppercase bg-gray-700 text-gray-400">
@@ -89,6 +149,7 @@
                             <th class="p-3">Kendaraan</th>
                             <th class="p-3">Tanggal</th>
                             <th class="p-3">Status</th>
+                            <th class="p-3">Status Invoice</th>
                             <th class="p-3">Total</th>
                             <th class="p-3 text-right">Aksi</th>
                         </tr>
@@ -107,6 +168,7 @@
     <script>
         $(document).ready(function() {
             console.log('ok');
+            let activeTab = 'active';
             var table = $('#datatables-index').DataTable({
                 order: [],
                 processing: true,
@@ -117,6 +179,7 @@
                         d.start_date = $('input[name="start_date"]').val();
                         d.end_date = $('input[name="end_date"]').val();
                         d.status = $('#status').val();
+                        d.tab = activeTab;
                     }
                 },
                 columns: [{
@@ -149,6 +212,12 @@
                         data: 'status_badge',
                         name: 'status',
                         orderable: false
+                    },
+                    {
+                        data: 'invoice_status_badge',
+                        name: 'invoice_status',
+                        orderable: false,
+                        searchable: false
                     },
                     {
                         data: 'formatted_total',
@@ -218,6 +287,32 @@
                         }
                     });
                 }
+            });
+
+            table.on('xhr.dt', function(e, settings, json) {
+                if (json && typeof json.active_count !== 'undefined') {
+                    $('#active-wo-count').text(json.active_count);
+                }
+                if (json && typeof json.history_count !== 'undefined') {
+                    $('#history-wo-count').text(json.history_count);
+                }
+            });
+
+            $('.wo-tab-btn').on('click', function() {
+                const selectedTab = $(this).data('tab');
+                if (selectedTab === activeTab) return;
+
+                activeTab = selectedTab;
+                $('.wo-tab-btn').removeClass('is-active').attr('aria-selected', 'false');
+                $(this).addClass('is-active').attr('aria-selected', 'true');
+
+                if (activeTab === 'history') {
+                    $('#status').val('').hide();
+                } else {
+                    $('#status').show();
+                }
+
+                table.ajax.reload();
             });
 
             $('#form-filter').submit(function(e) {

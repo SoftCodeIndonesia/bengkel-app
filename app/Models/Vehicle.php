@@ -21,6 +21,16 @@ class Vehicle extends Model
             ->withTimestamps();
     }
 
+    public function customerVehicles()
+    {
+        return $this->hasMany(CustomerVehicle::class, 'vehicle_id');
+    }
+
+    public function appointments()
+    {
+        return $this->hasMany(Appointment::class, 'vehicle_id');
+    }
+
     public function jobOrders()
     {
         return $this->hasManyThrough(

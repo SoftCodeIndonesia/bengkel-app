@@ -37,18 +37,30 @@
                                 <td class="p-3">{{ $role->users_count }}</td>
                                 <td class="p-3">{{ $role->permissions_count }}</td>
                                 <td class="p-3 text-right">
-                                    @can('edit roles')
-                                        <a href="{{ route('roles.edit', $role->id) }}"
-                                            class="text-blue-400 hover:text-blue-300 mr-2">Edit</a>
-                                    @endcan
-                                    @can('delete roles')
-                                        <form action="{{ route('roles.destroy', $role->id) }}" method="POST" class="inline">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="text-red-400 hover:text-red-300"
-                                                onclick="return confirm('Apakah Anda yakin?')">Hapus</button>
-                                        </form>
-                                    @endcan
+                                    @php
+                                        $roleActions = [];
+                                        if (auth()->user()->can('edit roles')) {
+                                            $roleActions[] = [
+                                                'type' => 'link',
+                                                'label' => 'Edit',
+                                                'href' => route('roles.edit', $role->id),
+                                                'color' => 'yellow',
+                                                'icon' => 'edit',
+                                            ];
+                                        }
+                                        if (auth()->user()->can('delete roles')) {
+                                            $roleActions[] = [
+                                                'type' => 'form',
+                                                'label' => 'Hapus',
+                                                'action' => route('roles.destroy', $role->id),
+                                                'method' => 'DELETE',
+                                                'confirm' => 'Apakah Anda yakin?',
+                                                'color' => 'red',
+                                                'icon' => 'trash',
+                                            ];
+                                        }
+                                    @endphp
+                                    {!! \App\Support\ActionDropdown::render($roleActions) !!}
                                 </td>
                             </tr>
                         @endforeach

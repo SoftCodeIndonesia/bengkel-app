@@ -51,18 +51,30 @@
                                 </td>
 
                                 <td class="p-3 text-right">
-                                    @can('edit users')
-                                        <a href="{{ route('users.edit', $user->id) }}"
-                                            class="text-blue-400 hover:text-blue-300 mr-2">Edit</a>
-                                    @endcan
-                                    @can('delete users')
-                                        <form action="{{ route('users.destroy', $user->id) }}" method="POST"
-                                            class="inline delete-form">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="text-red-400 hover:text-red-300">Hapus</button>
-                                        </form>
-                                    @endcan
+                                    @php
+                                        $userActions = [];
+                                        if (auth()->user()->can('edit users')) {
+                                            $userActions[] = [
+                                                'type' => 'link',
+                                                'label' => 'Edit',
+                                                'href' => route('users.edit', $user->id),
+                                                'color' => 'yellow',
+                                                'icon' => 'edit',
+                                            ];
+                                        }
+                                        if (auth()->user()->can('delete users')) {
+                                            $userActions[] = [
+                                                'type' => 'form',
+                                                'label' => 'Hapus',
+                                                'action' => route('users.destroy', $user->id),
+                                                'method' => 'DELETE',
+                                                'form_class' => 'delete-form',
+                                                'color' => 'red',
+                                                'icon' => 'trash',
+                                            ];
+                                        }
+                                    @endphp
+                                    {!! \App\Support\ActionDropdown::render($userActions) !!}
                                 </td>
                             </tr>
                         @endforeach
